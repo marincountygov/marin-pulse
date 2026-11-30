@@ -727,3 +727,6 @@ for (const p of programs) {
   fs.writeFileSync(path.join(PROGRAMS, s + '.html'), programPage(p));
 }
 console.log(`Wrote organization/index.html, ${orgs.length - areas.length} organization pages, ${areas.length} service areas, ${programs.length} programs and ${places.length} places and ${projects.length} projects.`);
+
+// Every page carries the content and referrer policy from security.json; write it onto the pages just built.
+require('child_process').execFileSync('python3', [require('path').join(__dirname, 'sync-security-meta.py'), '--write'], { stdio: 'inherit' });
