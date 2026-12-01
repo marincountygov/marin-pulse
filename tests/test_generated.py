@@ -277,7 +277,7 @@ class PageTests(unittest.TestCase):
     def test_service_areas_and_organizations_run_a_to_z(self):
         natural = lambda t: [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", t.casefold())]
         # Service areas, departments, divisions and other bodies are listed by name, A to Z.
-        cards = lambda rel: re.findall(r'<article class="app-card app-card--secondary">.*?<h3><a href="[^"]+">([^<]+)</a></h3>', (ROOT / rel).read_text(encoding="utf-8"))
+        cards = lambda rel: re.findall(r'<article class="app-card app-card--secondary">.*?<h[23]><a href="[^"]+">([^<]+)</a></h[23]>', (ROOT / rel).read_text(encoding="utf-8"))
         areas = cards("service-areas/index.html")
         self.assertEqual(len(areas), 5)
         self.assertEqual(areas, sorted(areas, key=natural))
@@ -441,7 +441,7 @@ class PageTests(unittest.TestCase):
         pages = sorted(p.stem for p in (ROOT / "projects").glob("*.html") if p.name != "index.html")
         self.assertEqual(pages, sorted(x["id"] for x in data))
         index = (ROOT / "projects/index.html").read_text(encoding="utf-8")
-        names = [n for n in re.findall(r'<h3><a href="[^"]+">([^<]+)</a></h3>', index)]
+        names = [n for n in re.findall(r'<h[23]><a href="[^"]+">([^<]+)</a></h[23]>', index)]
         self.assertEqual(names, sorted(x["name"] for x in data))
         for x in data:
             page = (ROOT / "projects" / f"{x['id']}.html").read_text(encoding="utf-8")

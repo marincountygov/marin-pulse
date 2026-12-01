@@ -97,7 +97,7 @@
         group.className = "home-search__group";
         const ul = document.createElement("ul");
         ul.append(...list.map(item));
-        group.append(Object.assign(document.createElement("h3"), { textContent: `${PLURAL[kind] || kind} (${sizes.get(kind)})` }), ul);
+        group.append(Object.assign(document.createElement("h2"), { textContent: `${PLURAL[kind] || kind} (${sizes.get(kind)})` }), ul);
         return group;
       }));
       if (!found.length) resultsEl.append(Object.assign(document.createElement("p"), { innerHTML: '<a href="#">All collections</a>' }));

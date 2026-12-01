@@ -38,6 +38,8 @@ python3 "$ROOT_DIR/vendor/marinos/audit-cards.py" "$ROOT_DIR" --fail
 if [[ -f "$ROOT_DIR/vendor/marinos/audit-shared-helpers.py" ]]; then
   python3 "$ROOT_DIR/vendor/marinos/audit-shared-helpers.py" "$ROOT_DIR" --fail
 fi
+# Heading levels, form field names and the main landmark (App Shell 2.11.0); it must list no problems.
+python3 "$ROOT_DIR/vendor/marinos/audit-a11y.py" "$ROOT_DIR" --fail
 
 # The data files copied from marin-data must match it (see marin-data/consumers.json). Skipped when marin-data is not next to this repo.
 if [[ -f "$ROOT_DIR/../marin-data/check_copies.py" ]]; then
