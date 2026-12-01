@@ -6,7 +6,7 @@
     return;
   }
 
-  const SHELL_VERSION = "2.11.0";
+  const SHELL_VERSION = "2.11.1";
   const MARIN_UI_VERSION = "1.45.0";
   const MARINOS_URL = "https://marincountygov.github.io/marin-os/";
   const MARINOS_STATUS_URL = `${MARINOS_URL}#status`;
@@ -1126,6 +1126,8 @@
   }
 
   documentHeadings.forEach((heading) => {
+    // A heading nobody sees (one there to keep the levels in order) gets no link: it would be a tab stop with nothing to show.
+    if (heading.classList.contains("visually-hidden")) return;
     if (heading.querySelector(".heading-anchor")) return;
     const targetId = headingTargetId(heading);
 
