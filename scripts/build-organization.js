@@ -402,7 +402,7 @@ const areas = orgs.filter(isArea).sort(byOrgName);
 function serviceAreasIndex() {
   const cards = areas.map((a) => {
     const n = programsOf(a).length;
-    return `<article class="app-card app-card--secondary"><span class="app-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON_LAYERS}</svg></span><h3><a href="./${areaSlug(a)}.html">${esc(a.name)}</a></h3><p>${n} ${n === 1 ? 'program' : 'programs'}</p></article>`;
+    return `<article class="app-card app-card--secondary"><span class="app-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON_LAYERS}</svg></span><h2><a href="./${areaSlug(a)}.html">${esc(a.name)}</a></h2><p>${n} ${n === 1 ? 'program' : 'programs'}</p></article>`;
   }).join('');
   const csvs = [{ id: 'table', label: 'service areas', rows: [['Service area', 'Programs'], ...areas.map((a) => [a.name, programsOf(a).length])] }];
   return shell('Service areas', 'The groups of departments that make up the County of Marin.', [['Marin Pulse', '../index.html'], ['Service areas', null]],
@@ -671,7 +671,7 @@ function placePage(e) {
 
 // Projects and campaigns come from marin-data (projects/projects.json). Each has a page with the apps that show it.
 const projects = JSON.parse(fs.readFileSync(path.join(ROOT, 'projects', 'data', 'projects.json'), 'utf8')).projects.filter((x) => x.pulse).sort((a, b) => a.name.localeCompare(b.name));
-const projectCard = (x, from) => `<article class="app-card app-card--secondary"><span class="app-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON_TIMELINE}</svg></span><h3><a href="${rel(from, `projects/${x.id}.html`)}">${esc(x.name)}</a></h3></article>`;
+const projectCard = (x, from) => `<article class="app-card app-card--secondary"><span class="app-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON_TIMELINE}</svg></span><h2><a href="${rel(from, `projects/${x.id}.html`)}">${esc(x.name)}</a></h2></article>`;
 
 function projectsIndex() {
   const csvs = [{ id: 'table', label: 'projects', rows: [['Name', 'Marin Mentions', 'Marin Links'], ...projects.map((x) => [x.name, x.mentions ? 'Yes' : '', x.links ? x.links.code : ''])] }];

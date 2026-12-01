@@ -58,7 +58,7 @@ def run(page, base):
     wait_until(page, "document.querySelectorAll('#home-search-results li a').length > 0")
     status = page.inner_text("#home-search-status")
     require(" / " in status and "result" in status, f"The count line says how many: {status!r}")
-    headings = page.locator("#home-search-results h3").all_inner_texts()
+    headings = page.locator("#home-search-results h2").all_inner_texts()
     require(any(h.startswith("Places (") for h in headings), f"Results are grouped by kind: {headings}")
     require(not page.is_visible("#docs-collections"), "The collections step aside while there are results")
     hrefs = page.eval_on_selector_all("#home-search-results li a", "els => els.map(e => e.getAttribute('href'))")
