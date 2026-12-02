@@ -65,6 +65,20 @@ class PageTests(unittest.TestCase):
     def test_pages_found(self):
         self.assertGreaterEqual(len(PAGES), 20)
 
+    def test_every_page_has_the_shared_footer_and_one_feedback_link(self):
+        # Generated pages below the home page once drew their own footer with one MarinOS link, so
+        # About, Security and the other links were missing (for example places/fairfax.html).
+        # The shared footer draws the MarinOS group, the app group and the feedback link; app-url sends
+        # the app links to the home page's sections.
+        bad = []
+        for p in PAGES:
+            text = p.read_text(encoding="utf-8")
+            nested = p.parent != ROOT
+            footer = '<marin-app-footer app-name="Marin Pulse"' + (' app-url="../"' if nested else "") + "></marin-app-footer>"
+            if text.count("<marin-app-footer") != 1 or footer not in text or "site-footer" in text or "app-feedback" in text:
+                bad.append(str(p.relative_to(ROOT)))
+        self.assertEqual(bad, [], f"Fix the generator (scripts/build-organization.js), then rebuild: {bad[:5]}")
+
     def test_no_placeholder_dates(self):
         left = [str(p.relative_to(ROOT)) for p in PAGES if "Updated recently" in p.read_text(encoding="utf-8")]
         self.assertEqual(left, [], f"Run node scripts/stamp-updated-dates.js: {left}")
