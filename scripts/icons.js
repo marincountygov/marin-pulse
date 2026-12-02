@@ -9,4 +9,7 @@ const ICON_USER = '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"
 
 const ICON_ENGAGE = '<path d="M19.95 10.05a7 7 0 011.412 7.872 1 1 0 00-.058.787l.675 2.089a1 1 0 01-1.236 1.168l-2.155-.631a1 1 0 00-.745.06 7 7 0 01-7.793-1.445"/><path d="M2.696 12.708a1 1 0 00-.058-.785 7 7 0 113.518 3.473 1 1 0 00-.744-.061l-2.155.63a1 1 0 01-1.236-1.167z"/>';
 
-module.exports = { ICON_ENGAGE, ICON_BUILDING, ICON_LAYERS, ICON_MAP_PIN, ICON_TIMELINE, ICON_USER };
+// Marin Pulse's own icon, the one in the app header on every page (the home page writes the same drawing).
+const ICON_APP = '<path d="M12 17v4"/><path d="M18 10h-2.315a1 1 0 00-.932.64l-.787 2.034a.5.5 0 01-.932 0l-2.068-5.348a.5.5 0 00-.932 0l-.787 2.035a1 1 0 01-.932.639H6"/><path d="M8 21h8"/><rect x="2" y="3" width="20" height="14" rx="2"/>';
+
+module.exports = { ICON_APP, ICON_ENGAGE, ICON_BUILDING, ICON_LAYERS, ICON_MAP_PIN, ICON_TIMELINE, ICON_USER };

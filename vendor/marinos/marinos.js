@@ -6,8 +6,8 @@
     return;
   }
 
-  const SHELL_VERSION = "2.15.1";
-  const MARIN_UI_VERSION = "1.48.0";
+  const SHELL_VERSION = "2.16.0";
+  const MARIN_UI_VERSION = "1.49.0";
   const MARINOS_URL = "https://marincountygov.github.io/marin-os/";
   const MARINOS_STATUS_URL = `${MARINOS_URL}#status`;
   const CATALOG_URL = `${MARINOS_URL}catalog.json`;
@@ -413,7 +413,8 @@
       heading.className = "app-title";
       const homeLink = document.createElement("a");
       homeLink.className = "app-title__link";
-      homeLink.href = "./";
+      // The app's root: a page below the home page sets body[data-app-root] ("../"), so the app name links home from there too.
+      homeLink.href = (document.body && document.body.dataset.appRoot) || "./";
       homeLink.setAttribute("aria-label", `${appName} home`);
       homeLink.textContent = appName;
       heading.append(homeLink);

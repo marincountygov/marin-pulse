@@ -1916,10 +1916,9 @@ mark.search-hit {
 }
 
 /*
-  Docs shell, alternate header/footer: `.site-header`/`.site-footer` pair
-  with `.header-inner`/`.footer-inner`, `.docs-brand-icon`, `.breadcrumb-nav`,
-  and `.toc` instead of `.app-header`/`.app-footer`/`.docs-breadcrumb`/
-  `.docs-toc`. Validated by real usage (marindocs, marin-expense) rather than
+  Docs shell, alternate header: `.site-header` with `.header-inner`,
+  `.docs-brand-icon`, `.breadcrumb-nav`, and `.toc` instead of
+  `.app-header`/`.docs-breadcrumb`/`.docs-toc`. The footer is `.app-footer`, as in every app. Validated by real usage (marindocs, marin-expense) rather than
   the app-shell-style header above — use this pair for a document/reference
   page that wants a lighter, breadcrumb-only header instead of the full
   icon+title+subtitle app header. See docs/app-shell.md.
@@ -1930,8 +1929,7 @@ mark.search-hit {
   background: var(--app-surface);
 }
 
-.header-inner,
-.footer-inner {
+.header-inner {
   max-width: var(--docs-max-width);
   margin: 0 auto;
   padding: 1rem 1.5rem;
@@ -2075,24 +2073,6 @@ mark.search-hit {
 }
 
 .topic-links a:hover {
-  text-decoration: underline;
-}
-
-.site-footer {
-  border-top: 1px solid var(--app-border);
-  background: var(--app-surface);
-  color: var(--app-muted);
-  font-family: var(--app-font-heading);
-  font-weight: 600;
-}
-
-.footer-inner a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.footer-inner a:hover {
-  color: var(--app-accent);
   text-decoration: underline;
 }
 
@@ -2379,7 +2359,6 @@ mark.search-hit {
   .app-footer,
   .site-header,
   .toc,
-  .site-footer,
   .doc-actions,
   .topic-filters,
   .app-inspector-overlay {
@@ -2651,8 +2630,7 @@ mark.search-hit {
 /* Navigation and footer labels are UI copy, not heading/display text. */
 .marinos-menu__toggle,
 .app-footer__inner,
-.breadcrumb-nav,
-.site-footer {
+.breadcrumb-nav {
   font-family: var(--app-font-body);
 }
 
@@ -2692,7 +2670,7 @@ mark.search-hit {
   stroke-linejoin: round;
 }
 
-/* Marin App Shell 2.15.1: component integration only.
+/* Marin App Shell 2.16.0: component integration only.
    General visual rules come from the locked, unmodified Marin UI input. */
 marin-os-banner,
 marin-app-header,

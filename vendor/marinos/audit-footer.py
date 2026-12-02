@@ -8,10 +8,13 @@ Every page of an app that loads the shell (`marinos.js`), the home page and each
 `<marin-app-footer app-name="...">`, which holds the MarinOS links, the app's links and the feedback link
 (App Shell 2.14.0 and later). This reads the app's HTML (vendored code, tests, docs and data are skipped) and lists a page that
   - has a `<main>` and the shell but no `<marin-app-footer>`;
-  - draws its own footer or feedback link (`<footer>`, `class="site-footer"`, `class="app-feedback"`) or still has the retired `<marin-app-feedback>` tag;
+  - draws its own footer or feedback link (`<footer role="contentinfo">`, `class="site-footer"` or `app-footer`, `class="app-feedback"`; a plain `<footer>` in an article or dialog is fine) or still has the retired `<marin-app-feedback>` tag;
   - sits below the app's home page, has no `<marin-app-info>` of its own and gives its footer no `app-url`, so About, Security and
     the other footer links would point at sections that are not on the page (set `app-url="../"`, or `../../`);
   - gives its footer a `feedback-url` that is not a full `https://` address (the link would be left out).
+It also reads the app's `scripts/` folder (generators) and lists a script that still writes a retired footer name:
+`marin-app-feedback`, `site-footer`, `footer-inner`, `class="app-feedback"` or `role="contentinfo"`. A line that must name one
+(a check that the tag is gone) ends with `audit-footer: allow`.
 """
 from __future__ import annotations
 
@@ -25,9 +28,15 @@ SKIP = {"vendor", "node_modules", "tests", "archive", "learning", "packages", "d
 MAIN = re.compile(r"<main\b", re.I)
 SHELL = re.compile(r"marinos\.js", re.I)
 FOOTER_TAG = re.compile(r"<marin-app-footer\b([^>]*)>", re.I)
-OWN_FOOTER = re.compile(r"<footer\b|class=\"[^\"]*\b(?:site-footer|app-feedback)\b", re.I)
+# A page footer: a footer element with the contentinfo role or a footer class, or the old feedback link. A plain
+# <footer> inside an article or dialog (its buttons, its byline) is valid and is not listed.
+OWN_FOOTER = re.compile(r"<footer\b[^>]*(?:role=[\"']contentinfo[\"']|class=[\"'][^\"']*\b(?:site-footer|app-footer)\b)|class=[\"'][^\"']*\bapp-feedback\b", re.I)
 RETIRED = re.compile(r"<marin-app-feedback\b", re.I)
 INFO = re.compile(r"<marin-app-info\b", re.I)
+# Names of the footer markup that no page draws any more. A generator that still writes one brings the old footer back.
+RETIRED_NAMES = re.compile(r"marin-app-feedback|site-footer|footer-inner|class=[\"'\\]*[^\"']*\bapp-feedback\b|role=[\"'\\]*contentinfo", re.I)
+SCRIPT_TYPES = {".js", ".mjs", ".cjs", ".py"}
+ALLOW = "audit-footer: allow"
 
 
 def attribute(attrs: str, name: str) -> str | None:
@@ -64,6 +73,15 @@ def audit(app: Path) -> list[str]:
             feedback = (attribute(attrs, "feedback-url") or "").strip()
             if feedback and not feedback.startswith("https://"):
                 problems.append(f"{rel}: feedback-url must be a full https:// address: {feedback}")
+    scripts = app / "scripts"
+    if scripts.is_dir():
+        for path in sorted(scripts.rglob("*")):
+            if path.suffix not in SCRIPT_TYPES or "node_modules" in path.parts:
+                continue
+            for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                found = RETIRED_NAMES.search(line)
+                if found and ALLOW not in line:
+                    problems.append(f"{path.relative_to(app).as_posix()}:{number}: writes the retired footer markup `{found.group(0)}`; a generator must use <marin-app-footer>")
     return problems
 
 
