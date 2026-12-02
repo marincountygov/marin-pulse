@@ -8,10 +8,10 @@ Every page of an app that loads the shell (`marinos.js`), the home page and each
 header: `<marin-app-header app-name="...">`. This reads the app's HTML and the generator scripts in `scripts/` (vendored code, tests, docs
 and data are skipped) and lists a page that
   - has a `<main>` and the shell but no `<marin-app-header>`;
-  - draws its own header or breadcrumb (`class="site-header"`, `header-inner`, `breadcrumb-nav`, `docs-brand-icon`, `app-header` on a plain
-    element) or still writes the retired standalone banner (`class="marinos-banner"`);
+  - draws its own header or a breadcrumb (`class="site-header"`, `header-inner`, `breadcrumb-nav`, `docs-brand-icon`, `app-header` on a plain
+    element, `aria-label="Breadcrumb"`) or still writes the retired standalone banner (`class="marinos-banner"`);
   - sits below the home page and does not set `data-app-root` on `<body>`, so the app name would link to the page's own folder.
-A generator script that still writes one of those names is listed too; a line that must name one ends with `audit-header: allow`.
+The app's own code (generators in `scripts/`, its JavaScript, Python and CSS; not vendored copies or tests) is read too: a line that names one of those classes or any breadcrumb is listed. A line that must name one ends with `audit-header: allow`.
 """
 from __future__ import annotations
 
@@ -27,9 +27,10 @@ SHELL = re.compile(r"marinos\.js", re.I)
 HEADER_TAG = re.compile(r"<marin-app-header\b", re.I)
 BODY = re.compile(r"<body\b([^>]*)>", re.I)
 CLASS = r"class=[\"'\\]*[^\"']*\b(?:{})\b"
-OWN_HEADER = re.compile(r"<header\b[^>]*" + CLASS.format("site-header|app-header") + r"|" + CLASS.format("header-inner|breadcrumb-nav|docs-brand-icon|marinos-banner"), re.I)
-RETIRED_NAMES = re.compile(CLASS.format("site-header|header-inner|breadcrumb-nav|docs-brand-icon|marinos-banner"), re.I)
-SCRIPT_TYPES = {".js", ".mjs", ".cjs", ".py"}
+OWN_HEADER = re.compile(r"<header\b[^>]*" + CLASS.format("site-header|app-header") + r"|" + CLASS.format("header-inner|breadcrumb-nav|docs-brand-icon|marinos-banner") + r"|aria-label=[\"']breadcrumb", re.I)
+# In code: the retired header classes in any form (a selector or a string), the standalone banner written as markup, and any breadcrumb.
+RETIRED_CODE = re.compile(r"site-header|header-inner|docs-brand-icon|breadcrumb|" + CLASS.format("marinos-banner"), re.I)
+CODE_TYPES = {".js", ".mjs", ".cjs", ".py", ".css"}
 ALLOW = "audit-header: allow"
 
 
@@ -57,15 +58,14 @@ def audit(app: Path) -> list[str]:
             body = BODY.search(text)
             if body and "data-app-root" not in body.group(1):
                 problems.append(f"{rel}: below the home page with no data-app-root on <body>; the app name would link to this page's folder (set data-app-root=../)")
-    scripts = app / "scripts"
-    if scripts.is_dir():
-        for path in sorted(scripts.rglob("*")):
-            if path.suffix not in SCRIPT_TYPES or "node_modules" in path.parts:
-                continue
-            for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-                found = RETIRED_NAMES.search(line)
-                if found and ALLOW not in line:
-                    problems.append(f"{path.relative_to(app).as_posix()}:{number}: writes the retired header markup `{found.group(0)}`; a generator must use <marin-app-header>")
+    # The app's own code (generators in scripts/, its JavaScript, Python and style sheets), not vendored copies or tests.
+    for path in sorted(app.rglob("*")):
+        if path.suffix not in CODE_TYPES or not path.is_file() or SKIP & set(path.relative_to(app).parts[:-1]):
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            found = RETIRED_CODE.search(line)
+            if found and ALLOW not in line:
+                problems.append(f"{path.relative_to(app).as_posix()}:{number}: still names the retired header markup `{found.group(0)}`; use <marin-app-header>")
     return problems
 
 

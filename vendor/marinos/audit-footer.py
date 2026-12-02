@@ -12,7 +12,7 @@ Every page of an app that loads the shell (`marinos.js`), the home page and each
   - sits below the app's home page, has no `<marin-app-info>` of its own and gives its footer no `app-url`, so About, Security and
     the other footer links would point at sections that are not on the page (set `app-url="../"`, or `../../`);
   - gives its footer a `feedback-url` that is not a full `https://` address (the link would be left out).
-It also reads the app's `scripts/` folder (generators) and lists a script that still writes a retired footer name:
+It also reads the app's own code (generators in `scripts/`, its JavaScript, Python and CSS; not vendored copies or tests) and lists a line that still names a retired footer name:
 `marin-app-feedback`, `site-footer`, `footer-inner`, `class="app-feedback"` or `role="contentinfo"`. A line that must name one
 (a check that the tag is gone) ends with `audit-footer: allow`.
 """
@@ -34,8 +34,8 @@ OWN_FOOTER = re.compile(r"<footer\b[^>]*(?:role=[\"']contentinfo[\"']|class=[\"'
 RETIRED = re.compile(r"<marin-app-feedback\b", re.I)
 INFO = re.compile(r"<marin-app-info\b", re.I)
 # Names of the footer markup that no page draws any more. A generator that still writes one brings the old footer back.
-RETIRED_NAMES = re.compile(r"marin-app-feedback|site-footer|footer-inner|class=[\"'\\]*[^\"']*\bapp-feedback\b|role=[\"'\\]*contentinfo", re.I)
-SCRIPT_TYPES = {".js", ".mjs", ".cjs", ".py"}
+RETIRED_CODE = re.compile(r"marin-app-feedback|site-footer|footer-inner|class=[\"'\\]*[^\"']*\bapp-feedback\b|role=[\"'\\]*contentinfo", re.I)
+CODE_TYPES = {".js", ".mjs", ".cjs", ".py", ".css"}
 ALLOW = "audit-footer: allow"
 
 
@@ -73,15 +73,14 @@ def audit(app: Path) -> list[str]:
             feedback = (attribute(attrs, "feedback-url") or "").strip()
             if feedback and not feedback.startswith("https://"):
                 problems.append(f"{rel}: feedback-url must be a full https:// address: {feedback}")
-    scripts = app / "scripts"
-    if scripts.is_dir():
-        for path in sorted(scripts.rglob("*")):
-            if path.suffix not in SCRIPT_TYPES or "node_modules" in path.parts:
-                continue
-            for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-                found = RETIRED_NAMES.search(line)
-                if found and ALLOW not in line:
-                    problems.append(f"{path.relative_to(app).as_posix()}:{number}: writes the retired footer markup `{found.group(0)}`; a generator must use <marin-app-footer>")
+    # The app's own code (generators in scripts/, its JavaScript, Python and style sheets), not vendored copies or tests.
+    for path in sorted(app.rglob("*")):
+        if path.suffix not in CODE_TYPES or not path.is_file() or SKIP & set(path.relative_to(app).parts[:-1]):
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            found = RETIRED_CODE.search(line)
+            if found and ALLOW not in line:
+                problems.append(f"{path.relative_to(app).as_posix()}:{number}: still names the retired footer markup `{found.group(0)}`; use <marin-app-footer>")
     return problems
 
 

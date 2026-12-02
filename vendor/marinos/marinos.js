@@ -6,8 +6,8 @@
     return;
   }
 
-  const SHELL_VERSION = "2.16.0";
-  const MARIN_UI_VERSION = "1.49.0";
+  const SHELL_VERSION = "2.16.2";
+  const MARIN_UI_VERSION = "1.50.0";
   const MARINOS_URL = "https://marincountygov.github.io/marin-os/";
   const MARINOS_STATUS_URL = `${MARINOS_URL}#status`;
   const CATALOG_URL = `${MARINOS_URL}catalog.json`;
@@ -4462,7 +4462,7 @@
   // Preserve older initial-page icons that relied on CSS for presentation.
   // New app-owned icons must include the full canonical Lucide attributes.
   document.querySelectorAll(
-    ".app-icon svg, .app-card__icon svg, .docs-brand-icon svg, .copy-button svg, .menu-toggle__caret"
+    ".app-icon svg, .app-card__icon svg, .copy-button svg, .menu-toggle__caret"
   ).forEach(addLucideDefaults);
 
   // Declarative icons: an element with data-icon="name" gets that bundled Lucide icon before its content, and
