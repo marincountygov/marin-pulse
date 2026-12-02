@@ -118,15 +118,15 @@ const childHeading = (kids) => {
   return kinds.length === 1 ? PLURAL_LABEL[typeLabel(kids[0])] || 'Sub-agencies' : 'Sub-agencies';
 };
 
-const { ICON_BUILDING, ICON_LAYERS, ICON_MAP_PIN, ICON_TIMELINE, ICON_USER, ICON_ENGAGE } = require('./icons');
+const { ICON_APP, ICON_BUILDING, ICON_LAYERS, ICON_MAP_PIN, ICON_TIMELINE, ICON_USER, ICON_ENGAGE } = require('./icons');
 const iconFor = (o) => (o.organizationClassification === 'serviceArea' ? ICON_LAYERS : ICON_BUILDING);
 const FAVICON = "<link rel=\"icon\" type=\"image/svg+xml\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23000'/%3E%3Cg fill='none' stroke='%23e5b53b' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round' transform='translate(9,9) scale(1.25)'%3E" + ICON_BUILDING.replace(/</g, '%3C').replace(/>/g, '%3E').replace(/"/g, "'") + "%3C/g%3E%3C/svg%3E\">";
 
 // A Dashboard link to a tab says it holds more: "All Programs".
 const allLinks = (html) => html.replace(/(<p class="org-dash__more"><a [^>]*>)/g, '$1All ');
-function shell(title, description, crumbs, body, icon = ICON_BUILDING) {
-  const trail = crumbs.map(([label, href]) => (href ? `<a href="${href}">${esc(label)}</a>` : esc(label))).join(' <span aria-hidden="true">/</span> ');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Marin Pulse</title>${FAVICON}<meta name="description" content="${esc(description)}"><link rel="stylesheet" href="styles.css"></head><body><a class="skip-link" href="#main">Skip to main content</a><marin-os-banner></marin-os-banner><header class="site-header"><div class="header-inner"><span class="docs-brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${icon}</svg></span><nav class="breadcrumb-nav" aria-label="Breadcrumb">${trail}</nav></div></header><main id="main" class="page" tabindex="-1">${allLinks(body)}</main><marin-app-footer app-name="Marin Pulse" app-url="../"></marin-app-footer><script src="../vendor/marinos/marinos.js" defer></script></body></html>\n`;
+function shell(title, description, body) {
+  // A page is one folder below the app's root: data-app-root points the app name at the home page. The page's own title is its one h1.
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Marin Pulse</title>${FAVICON}<meta name="description" content="${esc(description)}"><link rel="stylesheet" href="styles.css"></head><body data-app-id="marin-pulse" data-app-root="../"><a class="skip-link" href="#main">Skip to main content</a><marin-os-banner></marin-os-banner><marin-app-header app-name="Marin Pulse" app-description="County of Marin organization, service areas and places." title-heading="false"><template data-icon><svg viewBox="0 0 24 24">${ICON_APP}</svg></template></marin-app-header><main id="main" class="page" tabindex="-1">${allLinks(body)}</main><marin-app-footer app-name="Marin Pulse" app-url="../"></marin-app-footer><script src="../vendor/marinos/marinos.js" defer></script></body></html>\n`;
 }
 
 function card(o) {
@@ -146,7 +146,7 @@ function indexPage() {
   const csvs = [{ id: 'table', label: 'organizations', rows: [['Name', 'Type', 'Part of', 'Website', 'Telephone'], ...groups.flatMap(([, members]) => members.map((o) => { const par = parentOf(o); return [o.name, typeLabel(o), par && par !== county ? par.name : '', o.url || '', o.telephone || '']; }))] }];
   const body = `<section class="hero"><h1>Organization</h1><p class="lede">Departments, offices, the legislature and other bodies of the <a href="${rel('organization', urlOf(county))}">${esc(county.name)}</a>.</p>${actions('organization', '#main', false, csvs)}</section>` +
     groups.map(([kind, members]) => `<h2>${esc(groupHeading(kind, members))}</h2><section class="docs-grid" aria-label="${esc(groupHeading(kind, members))}">${members.map(card).join('')}</section>`).join('') + jsonBlock(null, './page-data.js', csvs);
-  return shell('Organization', 'Departments, offices, the legislature and other bodies of the County of Marin.', [['Marin Pulse', '../index.html'], ['Organization', null]], body);
+  return shell('Organization', 'Departments, offices, the legislature and other bodies of the County of Marin.', body);
 }
 
 // A phone number is a link a phone can dial. US numbers get +1 and keep their own digits.
@@ -385,11 +385,7 @@ function orgPage(o) {
     `<section class="section" aria-labelledby="source"><h2 id="source">Source</h2><ul><li><a href="./data/organizations.jsonld">Organization data (JSON-LD)</a></li>${ownPrograms.length ? '<li><a href="./data/programs.jsonld">Program data (JSON-LD)</a></li>' : ''}${seats.length ? '<li><a href="./data/roles.jsonld">Role data (JSON-LD)</a>, <a href="./data/posts.jsonld">posts</a> and <a href="./data/people.jsonld">people</a></li>' : ''}</ul>${sources.budgetBook ? `<p>Descriptions, missions, programs and contacts come from the ${esc(sources.budgetBook.title)}.</p>` : ''}</section>` +
     jsonBlock({ about: [o], data: [o], ...(subTab ? { [subId]: kids } : {}), programs: ownPrograms, budget: budget.linesFor(budgetData, o['@id']) }, './page-data.js', csvs) + '</div>' + '</article>';
 
-  const crumbs = [['Marin Pulse', '../index.html'], ['Organization', './index.html']];
-  // The trail is the organization's own: a service area is a grouping, with its own section.
-  if (parent && parent !== county && !isArea(parent)) crumbs.push([parent.name, rel('organization', urlOf(parent))]);
-  crumbs.push([o.name, null]);
-  return shell(o.name, o.description ? cleanDescription(o.description) : desc, crumbs, body, iconFor(o));
+  return shell(o.name, o.description ? cleanDescription(o.description) : desc, body);
 }
 
 // ---- Service areas: a page for each, listing its programs ----
@@ -403,7 +399,7 @@ function serviceAreasIndex() {
     return `<article class="app-card app-card--secondary"><span class="app-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON_LAYERS}</svg></span><h2><a href="./${areaSlug(a)}.html">${esc(a.name)}</a></h2><p>${n} ${n === 1 ? 'program' : 'programs'}</p></article>`;
   }).join('');
   const csvs = [{ id: 'table', label: 'service areas', rows: [['Service area', 'Programs'], ...areas.map((a) => [a.name, programsOf(a).length])] }];
-  return shell('Service areas', 'The groups of departments that make up the County of Marin.', [['Marin Pulse', '../index.html'], ['Service areas', null]],
+  return shell('Service areas', 'The groups of departments that make up the County of Marin.',
     `<section class="hero"><h1>Service areas</h1><p class="lede">The groups of departments that make up the <a href="../organization/${page(county)}">${esc(county.name)}</a>, with the programs of each.</p>${actions('service-areas', '#main', false, csvs)}</section><section class="docs-grid" aria-label="Service areas">${cards}</section>` + jsonBlock(null, '../organization/page-data.js', csvs), ICON_LAYERS);
 }
 
@@ -443,7 +439,7 @@ function serviceAreaPage(a) {
     `<div id="data" data-tab-section="data" hidden><section class="section" aria-labelledby="record"><h2 id="record">Record</h2><dl class="details">${row('Record id', `<code>${esc(a['@id'])}</code>`)}${row('Record type', `<code>${esc(a['@type'])}</code>`)}</dl></section>` +
     `<section class="section" aria-labelledby="source"><h2 id="source">Source</h2><ul><li><a href="../organization/data/organizations.jsonld">Organization data (JSON-LD)</a></li><li><a href="../organization/data/programs.jsonld">Program data (JSON-LD)</a></li>${b ? `<li><a href="${budget.BUDGET_SITE}budget/data/budget-lines.jsonld">Budget lines (JSON-LD)</a></li>` : ''}</ul>${sources.budgetBook ? `<p class="app-help-text">Descriptions and programs come from the ${esc(sources.budgetBook.title)}.</p>` : ''}</section></div>` +
     jsonBlock({ about: [a, ...kids], programs: own, budget: b ? budget.linesFor(budgetData, a['@id']) : [], data: [a] }, '../organization/page-data.js', csvs) + '</article>';
-  return shell(a.name, `Service area of the ${county.name}.`, [['Marin Pulse', '../index.html'], ['Service areas', './index.html'], [a.name, null]], body, ICON_LAYERS);
+  return shell(a.name, `Service area of the ${county.name}.`, body);
 }
 
 // ---- Programs: a page for each ----
@@ -456,14 +452,6 @@ function programPage(p) {
   if (where) facts.push(row('Area served', esc(where.name)));
   const record = [row('Record id', `<code>${esc(p['@id'])}</code>`), row('Record type', `<code>${esc(p['@type'])}</code>`)];
   if (p.programClassification) record.push(row('Classification', esc(fixLabel(typeof p.programClassification === 'string' ? p.programClassification : p.programClassification['@id'], orgNames))));
-  // The trail follows the service area; a program outside any service area falls back to its agency.
-  const crumbs = [['Marin Pulse', '../index.html']];
-  if (area) crumbs.push(['Service areas', '../service-areas/index.html'], [area.name, rel('programs', urlOf(area))]);
-  else {
-    crumbs.push(['Organization', '../organization/index.html']);
-    if (by[0]) crumbs.push([by[0].name, rel('programs', urlOf(by[0]))]);
-  }
-  crumbs.push([p.name, null]);
   const budgetTab = budget.programBudget(budgetData, p, p.name, (id) => { const f = budgetData && budgetData.fundById.get(id); return f ? `${budget.BUDGET_SITE}budget/funds/${budget.fundSlug(f)}.html` : null; });
   const kpis = budget.programKpis(budgetData, p);
   const tabNav = `<nav id="app-nav" class="org-tabs" aria-label="Sections"><a href="#dashboard">Dashboard</a><a href="#about">About</a>${budgetTab ? '<a href="#budget">Budget</a>' : ''}<a href="#data">Data</a></nav>`;
@@ -480,7 +468,7 @@ function programPage(p) {
     `<div id="data" data-tab-section="data" hidden><section class="section" aria-labelledby="record"><h2 id="record">Record</h2><dl class="details">${record.join('')}</dl></section>` +
     `<section class="section" aria-labelledby="source"><h2 id="source">Source</h2><ul><li><a href="../organization/data/programs.jsonld">Program data (JSON-LD)</a></li>${budgetTab ? `<li><a href="${budget.BUDGET_SITE}budget/data/budget-lines.jsonld">Budget lines (JSON-LD)</a></li>` : ''}</ul>${sources.budgetBook ? `<p class="app-help-text">Descriptions and programs come from the ${esc(sources.budgetBook.title)}.</p>` : ''}</section></div>` +
     jsonBlock({ about: [p], data: [p], budget: budgetTab ? (budgetData.byProgram.get(p['@id']) || []) : [] }, '../organization/page-data.js', csvs) + '</article>';
-  return shell(p.name, p.description ? cleanText(p.description) : `Program of the ${county.name}.`, crumbs, body);
+  return shell(p.name, p.description ? cleanText(p.description) : `Program of the ${county.name}.`, body);
 }
 
 // ---- Census: the numbers for a place, from the statistics in marin-data ----
@@ -603,7 +591,7 @@ function placesIndex() {
   const csvs = [{ id: 'table', label: 'places', rows: [['Name', 'Type', 'Part of'], ...groups.flatMap(([, members]) => members.map((e) => [e.label, placeType(e), (placeParent(e) || {}).label || '']))] }];
   const body = `<section class="hero"><h1>Places</h1><p class="lede">The ${PLACE_GROUPS.map(([, plural]) => plural.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1')} of <a href="./${countyEntry.slug}.html">${esc(countyEntry.label)}</a>.</p>${actions('places', '#main', false, csvs)}</section>` +
     groups.map(([heading, members]) => `<h2>${esc(heading)}</h2><section class="docs-grid" aria-label="${esc(heading)}">${members.map((e) => placeCard(e, 'places')).join('')}</section>`).join('') + jsonBlock(null, '../organization/page-data.js', csvs);
-  return shell('Places', 'The districts, cities and towns, communities and facilities of Marin County.', [['Marin Pulse', '../index.html'], ['Places', null]], body, ICON_MAP_PIN);
+  return shell('Places', 'The districts, cities and towns, communities and facilities of Marin County.', body);
 }
 
 function placePage(e) {
@@ -661,10 +649,7 @@ function placePage(e) {
     `<section class="section" aria-labelledby="record"><h2 id="record">Record</h2><dl class="details">${record.join('')}</dl></section>` +
     `<section class="section" aria-labelledby="source"><h2 id="source">Source</h2><ul><li><a href="../organization/data/${dataFile}.jsonld">${e.kind === 'facility' ? 'Facility' : 'Jurisdiction'} data (JSON-LD)</a></li></ul></section>` +
     jsonBlock({ about: [r], data: [r], ...(subPlaces.length ? { places: subPlaces.map((x) => x.rec) } : {}), ...(subFacilities.length ? { facilities: subFacilities.map((x) => x.rec) } : {}) }, '../organization/page-data.js', []) + '</div>' + '</article>';
-  const crumbs = [['Marin Pulse', '../index.html'], ['Places', './index.html']];
-  if (parent && parent !== countyEntry) crumbs.push([parent.label, `./${parent.slug}.html`]);
-  crumbs.push([e.label, null]);
-  return shell(e.label, `${placeType(e)} in Marin County.`, crumbs, content, ICON_MAP_PIN);
+  return shell(e.label, `${placeType(e)} in Marin County.`, content);
 }
 
 // Projects and campaigns come from marin-data (projects/projects.json). Each has a page with the apps that show it.
@@ -675,7 +660,7 @@ function projectsIndex() {
   const csvs = [{ id: 'table', label: 'projects', rows: [['Name', 'Marin Mentions', 'Marin Links'], ...projects.map((x) => [x.name, x.mentions ? 'Yes' : '', x.links ? x.links.code : ''])] }];
   const body = `<section class="hero"><h1>Projects</h1><p class="lede">The projects of the County of Marin.</p>${actions('projects', '#main', false, csvs)}</section>` +
     `<section class="docs-grid" aria-label="Projects">${projects.map((x) => projectCard(x, 'projects')).join('')}</section>` + jsonBlock(null, '../organization/page-data.js', csvs);
-  return shell('Projects', 'The projects of the County of Marin.', [['Marin Pulse', '../index.html'], ['Projects', null]], body, ICON_TIMELINE);
+  return shell('Projects', 'The projects of the County of Marin.', body);
 }
 
 function projectPage(x) {
@@ -694,7 +679,7 @@ function projectPage(x) {
     `<section class="section" aria-labelledby="record"><h2 id="record">Record</h2><dl class="details">${row('Project id', `<code>${esc(x.id)}</code>`)}</dl></section>` +
     `<section class="section" aria-labelledby="source"><h2 id="source">Source</h2><ul><li><a href="data/projects.json">Projects data (JSON)</a></li></ul></section>` +
     jsonBlock({ about: [x], data: [x] }, '../organization/page-data.js', []) + '</div>' + '</article>';
-  return shell(x.name, `${x.name}, a project of the County of Marin.`, [['Marin Pulse', '../index.html'], ['Projects', './index.html'], [x.name, null]], content, ICON_TIMELINE);
+  return shell(x.name, `${x.name}, a project of the County of Marin.`, content);
 }
 
 fs.writeFileSync(path.join(OUT, 'index.html'), indexPage());

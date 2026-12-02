@@ -79,6 +79,19 @@ class PageTests(unittest.TestCase):
                 bad.append(str(p.relative_to(ROOT)))
         self.assertEqual(bad, [], f"Fix the generator (scripts/build-organization.js), then rebuild: {bad[:5]}")
 
+    def test_every_page_has_the_shared_header_and_no_breadcrumb(self):
+        # The generated pages once drew an older header with a breadcrumb. The shared header draws the app name
+        # (plain text, a link home through body[data-app-root]); the page's own title is its one h1.
+        bad = []
+        for p in PAGES:
+            if p.parent == ROOT:
+                continue
+            text = p.read_text(encoding="utf-8")
+            if (text.count("<marin-app-header") != 1 or 'data-app-root="../"' not in text or 'title-heading="false"' not in text
+                    or "site-header" in text or "breadcrumb" in text or "docs-brand-icon" in text):
+                bad.append(str(p.relative_to(ROOT)))
+        self.assertEqual(bad, [], f"Fix the generator (scripts/build-organization.js), then rebuild: {bad[:5]}")
+
     def test_no_placeholder_dates(self):
         left = [str(p.relative_to(ROOT)) for p in PAGES if "Updated recently" in p.read_text(encoding="utf-8")]
         self.assertEqual(left, [], f"Run node scripts/stamp-updated-dates.js: {left}")
