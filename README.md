@@ -13,7 +13,7 @@ Marin Pulse describes how the County of Marin is organized: its departments and 
 - `scripts/`: the generator (`build-organization.js`) and its helpers
 - `vendor/`: the installed MarinOS App Shell (`vendor/marinos/`) and its fonts and icons
 
-Standard operating procedures and guides are in [Marin Docs](https://github.com/marincountygov/marin-docs). Marin Pulse and Marin Docs used to be one app; the old addresses under Marin Docs forward here.
+The Personnel Management Regulations and the Engage Marin Playbook are in [Marin Docs](https://github.com/marincountygov/marin-docs). Marin Pulse and Marin Docs used to be one app; the old addresses under Marin Docs forward here.
 
 ## Build
 
