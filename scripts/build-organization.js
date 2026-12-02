@@ -209,8 +209,6 @@ function relatedLinks(o, place, project) {
       // A second sub-tab between Home and Stats, when the app has one (Reach's campaigns).
       extra: app.campaigns ? { id: app.id + '-campaigns', label: app.campaignsLabel || 'More', cfg: app.campaigns, href: hrefFor(app.campaigns) } : null });
   }
-  const sop = slug && links.procedures.pages[slug.value];
-  if (sop) out.push({ app: null, icon: links.procedures.icon, text: `${o.name} ${links.procedures.appName}`, home: { id: 'procedures', label: links.procedures.appName, cfg: null, href: sop }, stats: null });
   return out;
 }
 
