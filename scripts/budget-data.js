@@ -1,8 +1,8 @@
-// Reads the budget lines (schemaGov JSON-LD) and builds the tables shown on the Budget pages and on
-// a department's Budget tab. Used by build-organization.js. The Budget pages are in marin-budget.
+// Reads the budget lines (schemaGov JSON-LD) and builds the Budget tab of an organization, a service area
+// and a program: the latest budget only. Used by build-organization.js. The full budget is in marin-budget.
 //
 // The figures are whole dollars exactly as the budget book prints them. Revenues are positive.
-// Net County cost, change columns and FTE are the book's own printed values (source/budget-display.json),
+// Net County cost and FTE are the book's own printed values (source/budget-display.json),
 // because schemaGov has no property for them.
 
 const fs = require('fs');
@@ -29,7 +29,6 @@ const YEARS = [
   { key: 'fy2026-27-approved', label: 'FY 2026-27 Proposed' },
 ];
 const LATEST = YEARS[2].key;
-const PREVIOUS = YEARS[1].key;
 
 function load() {
   if (!FILES.every((f) => fs.existsSync(path.join(DIR, f)))) return null;
@@ -52,7 +51,7 @@ function load() {
   for (const l of lines) if (l.program) (byProgram.get(l.program['@id']) || byProgram.set(l.program['@id'], []).get(l.program['@id'])).push(l);
   const fundFile = path.join(DIR, 'funds.jsonld');
   const funds = fs.existsSync(fundFile) ? graph('funds.jsonld') : [];
-  return { lines, byId, idx, byProgram, funds, fundById: new Map(funds.map((f) => [f['@id'], f])), display, book: display.url, bookTitle: display.book };
+  return { lines, byId, idx, byProgram, funds, fundById: new Map(funds.map((f) => [f['@id'], f])), display };
 }
 
 // The lines an organization has, with the lines they are made of, for the JSON on its page.
@@ -70,12 +69,8 @@ function linesFor(data, orgId) {
 const money = (n) => (n < 0 ? '−' : '') + '$' + Math.abs(n).toLocaleString('en-US');
 const inMillions = (n) => '$' + (n / 1e6).toFixed(1) + ' million';
 const millions = (n) => '$' + (n / 1e6).toFixed(1) + 'M';
-const change = (a, b) => (a == null || b == null ? null : b - a);
-const signed = (n) => (n == null ? '' : n > 0 ? '+' + money(n) : money(n));
 const num = (v, text) => `<td class="budget-table__num">${v == null ? '<span aria-label="No figure">–</span>' : text}</td>`;
 const fteText = (v) => (v == null ? '' : v.toFixed(2));
-const pagesText = (data, list) => (list.length === 1 ? 'page ' : 'pages ') + list.map((p) => pageLink(data, p, true)).join(', ');
-const pageLink = (data, page, bare) => (data.book ? `<a href="${esc(data.book)}#page=${page + 2}">${bare ? '' : 'page '}${page}</a>` : `${bare ? '' : 'page '}${page}`);
 
 // The text of one table cell, as a figure where it is one: "$1,234" is 1234, "−$5" is -5, "No figure" is empty.
 const cellText = (html) => {
@@ -207,10 +202,9 @@ function programRows(data, programId) {
   const rows = new Map();
   for (const l of data.byProgram.get(programId) || []) {
     const key = `${l.programClassification}|${l.fundSource}`;
-    const r = rows.get(key) || { label: l.programClassification, group: l.fundSource, fund: l.fund && l.fund['@id'], page: null, exp: {}, rev: {}, ncc: {} };
+    const r = rows.get(key) || { label: l.programClassification, group: l.fundSource, fund: l.fund && l.fund['@id'], exp: {}, rev: {}, ncc: {} };
     const bkey = l.budget['@id'].split('/').pop();
     (l.direction === 'expenditure' ? r.exp : r.rev)[bkey] = l.amount.value;
-    r.page = data.display.linePages[l['@id']];
     rows.set(key, r);
   }
   // Rows that have no line at all (both years zero) are not shown. Net County cost comes from the book's column.
@@ -223,16 +217,6 @@ function programRows(data, programId) {
 }
 const sumBy = (rows, kind, bkey) => rows.reduce((n, r) => n + (r[kind][bkey] || 0), 0);
 
-// A Source list: the book (with its pages) and each data file as an item, then any note under it.
-function sourceList(data, pageNums, files, note, level = 3, id = 'budget-source') {
-  const pages = [...pageNums].filter((p) => p != null).sort((a, b) => a - b);
-  const items = [];
-  if (pages.length) items.push(`${esc(data.bookTitle)}, ${pagesText(data, pages)}`);
-  items.push(...files.map(([label, href]) => `<a href="${esc(href)}">${esc(label)}</a>`));
-  const h = level === 2 ? 'h2' : 'h3';
-  return `<${h} id="${id}">Source</${h}><ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>${note ? `<p class="app-help-text">${note}</p>` : ''}`;
-}
-
 // A program's key numbers, for its Dashboard.
 function programKpis(data, program) {
   const rows = programRows(data, program['@id']);
@@ -244,118 +228,73 @@ function programKpis(data, program) {
   return `<div class="mm-stats-kpis">${k.join('')}</div>`;
 }
 
-// The rows of a program's fund-group table, for its CSV.
+// The rows of a program's fund-group table, for its CSV: the latest budget only.
 function programCsv(data, program) {
   const rows = programRows(data, program['@id']);
   if (!rows.length) return null;
-  const [a, b] = [KEYS.fy2025_26, KEYS.fy2026_27];
-  const get = (r, kind, y) => (r[kind][y] === undefined ? 0 : r[kind][y]);
-  return [['Fund group', 'Expenditures FY 2025-26', 'Expenditures FY 2026-27', 'Revenues FY 2025-26', 'Revenues FY 2026-27', 'Net County cost FY 2025-26', 'Net County cost FY 2026-27'],
-    ...rows.map((r) => [r.group, get(r, 'exp', a), get(r, 'exp', b), get(r, 'rev', a), get(r, 'rev', b), get(r, 'ncc', a), get(r, 'ncc', b)])];
+  const b = KEYS.fy2026_27;
+  const year = YEARS.find((y) => y.key === LATEST).label;
+  const get = (r, kind) => (r[kind][b] === undefined ? 0 : r[kind][b]);
+  return [['Fund group', `Expenditures ${year}`, `Revenues ${year}`, `Net County cost ${year}`], ...rows.map((r) => [r.group, get(r, 'exp'), get(r, 'rev'), get(r, 'ncc')])];
 }
 
-// A program's Budget tab: totals, expenditures by fund group, and one row for each fund group.
-function programBudget(data, program, name, fundHref) {
+// A program's Budget tab: the latest budget only. Its key numbers, its fund groups, then the link to Marin Budget.
+function programBudget(data, program, name, fundHref, link) {
   const rows = programRows(data, program['@id']);
   if (!rows.length) return '';
-  const [a, b] = [KEYS.fy2025_26, KEYS.fy2026_27];
-  const pages = new Set(rows.map((r) => r.page).filter((p) => p != null));
-  const k = [kpi('Expenditures, FY 2026-27', money(sumBy(rows, 'exp', b)))];
-  if (sumBy(rows, 'rev', b)) k.push(kpi('Revenues, FY 2026-27', money(sumBy(rows, 'rev', b))));
-  k.push(kpi('Net County cost, FY 2026-27', money(sumBy(rows, 'ncc', b))));
+  const b = KEYS.fy2026_27;
+  const year = YEARS.find((y) => y.key === LATEST).label;
   const fmt = (v) => num(v === undefined ? 0 : v, money(v === undefined ? 0 : v));
-  const body = rows.map((r) => `<tr><th scope="row">${r.fund && fundHref && fundHref(r.fund) ? `<a href="${fundHref(r.fund)}">${esc(r.group)}</a>` : esc(r.group)}</th>${fmt(r.exp[a])}${fmt(r.exp[b])}${fmt(r.rev[a])}${fmt(r.rev[b])}${fmt(r.ncc[a])}${fmt(r.ncc[b])}</tr>`);
-  const total = `<tfoot><tr class="budget-table__total"><th scope="row">All fund groups</th>${['exp', 'rev', 'ncc'].flatMap((kind) => [a, b].map((y) => num(sumBy(rows, kind, y), money(sumBy(rows, kind, y))))).join('')}</tr></tfoot>`;
-  const labels = [...new Set(rows.map((r) => r.label))].filter((l) => l.toLowerCase() !== name.toLowerCase());
-  const chartHtml = chart('program-chart-groups', 'Expenditures by fund group', 'columns', {
-    labels: rows.map((r) => r.group), series: [{ name: 'FY 2025-26 Approved', values: rows.map((r) => r.exp[a] || 0) }, { name: 'FY 2026-27 Proposed', values: rows.map((r) => r.exp[b] || 0) }],
-    summary: `${rows.length === 1 ? rows[0].group : [...rows].sort((x, y) => (y.exp[b] || 0) - (x.exp[b] || 0))[0].group + ' is the largest fund group'} at ${inMillions(Math.max(...rows.map((r) => r.exp[b] || 0)))} in FY 2026-27.`,
+  const body = rows.map((r) => `<tr><th scope="row">${r.fund && fundHref && fundHref(r.fund) ? `<a href="${fundHref(r.fund)}">${esc(r.group)}</a>` : esc(r.group)}</th>${fmt(r.exp[b])}${fmt(r.rev[b])}${fmt(r.ncc[b])}</tr>`);
+  const total = `<tfoot><tr class="budget-table__total"><th scope="row">All fund groups</th>${['exp', 'rev', 'ncc'].map((kind) => num(sumBy(rows, kind, b), money(sumBy(rows, kind, b)))).join('')}</tr></tfoot>`;
+  const top = [...rows].sort((x, y) => (y.exp[b] || 0) - (x.exp[b] || 0))[0];
+  const chartHtml = chart('program-chart-groups', `Expenditures by fund group, ${year}`, 'bars', {
+    labels: rows.map((r) => r.group), series: [{ name: year, values: rows.map((r) => r.exp[b] || 0) }],
+    summary: `${rows.length === 1 ? top.group : top.group + ' is the largest fund group'} at ${inMillions(top.exp[b] || 0)} in ${year}.`,
   });
-  return `<section class="section" id="budget" data-tab-section="budget" aria-labelledby="budget-heading" hidden><h2 id="budget-heading">Budget</h2><div class="mm-stats-kpis">${k.join('')}</div>` +
+  return `<section class="section" id="budget" data-tab-section="budget" aria-labelledby="budget-heading" hidden><h2 id="budget-heading">Budget</h2>${programKpis(data, program)}` +
     `<h3 id="budget-by-fund">Fund groups</h3>${charts(chartHtml)}` +
-    table('Budget by fund group', ['Fund group', 'Expenditures FY 2025-26', 'Expenditures FY 2026-27', 'Revenues FY 2025-26', 'Revenues FY 2026-27', 'Net County cost FY 2025-26', 'Net County cost FY 2026-27'], body, total) +
-    sourceList(data, pages, [['Budget lines (JSON-LD)', BUDGET_LINES_URL]],
-      `The budget book groups funds as General Fund, HHS Operations Fund and Other Funds; it does not list the funds inside Other Funds. ${labels.length ? `The book lists this program as ${labels.map((l) => `“${esc(l.toLowerCase().replace(/(^|[\\s(-])([a-z])/g, (m, a, b) => a + b.toUpperCase()))}”`).join(', ')}. ` : ''}Figures are whole dollars as printed; revenues are positive and net County cost is the book's own figure.`) +
-    `</section>`;
+    table(`Budget by fund group, ${year}`, ['Fund group', 'Expenditures', 'Revenues', 'Net County cost'], body, total) +
+    (link || '') + `</section>`;
 }
 
-// ---- A service area: its departments over three years -----------------------------------------------
+// ---- A service area: its departments in the latest budget ---------------------------------------------
 function areaBudget(data, area, { orgById, orgHref }) {
-  const totals = YEARS.map((y) => (data.idx.get(y.key).get(area['@id']) || new Map()).get('expenditure-total'));
-  if (!totals[2]) return null;
-  const pages = new Set(totals.map((t) => data.display.linePages[t['@id']]).filter((p) => p != null));
-  const kids = (totals[2].hasPart || []).map((p) => data.byId.get(p['@id'])).sort((x, y) => byName(x.name, y.name));
+  const total = (data.idx.get(LATEST).get(area['@id']) || new Map()).get('expenditure-total');
+  if (!total) return null;
+  const year = YEARS.find((y) => y.key === LATEST).label;
+  const kids = (total.hasPart || []).map((p) => data.byId.get(p['@id'])).sort((x, y) => byName(x.name, y.name));
   const series = [];
   const csvRows = [];
   const rows = kids.map((k) => {
     const o = k.administrativeClassification && orgById.get(k.administrativeClassification['@id']);
-    const v = YEARS.map((y) => {
-      const line = o ? (data.idx.get(y.key).get(o['@id']) || new Map()).get('expenditure-total') : data.lines.find((l) => l['@id'].endsWith(`/${y.key}/${k['@id'].split('/').slice(-2)[0]}/expenditure-total`));
-      return val(line);
-    });
+    const line = o ? (data.idx.get(LATEST).get(o['@id']) || new Map()).get('expenditure-total') : data.lines.find((l) => l['@id'].endsWith(`/${LATEST}/${k['@id'].split('/').slice(-2)[0]}/expenditure-total`));
+    const v = val(line);
     const d = (data.display.organizations || {})[o ? o['@id'] : k.name];
-    csvRows.push([area.name, k.name, ...v, d ? d.sa.change_fy2026_27 : '', d ? d.sa.fte_fy2026_27 : '']);
-    if (v.some((x) => x)) series.push({ name: o ? o.name : k.name, values: v.map((x) => x || 0) });
+    csvRows.push([area.name, k.name, v, d ? d.sa.fte_fy2026_27 : '']);
+    if (v) series.push({ name: o ? o.name : k.name, value: v });
     const name = o ? `<a href="${orgHref(o)}">${esc(k.name)}</a>` : esc(k.name);
-    return `<tr><th scope="row">${name}</th>${v.map((x) => num(x, money(x))).join('')}${num(d && d.sa.change_fy2026_27, d ? signed(d.sa.change_fy2026_27) : '')}${num(d && d.sa.fte_fy2026_27, d ? fteText(d.sa.fte_fy2026_27) : '')}</tr>`;
+    return `<tr><th scope="row">${name}</th>${num(v, money(v))}${num(d && d.sa.fte_fy2026_27, d ? fteText(d.sa.fte_fy2026_27) : '')}</tr>`;
   });
   const ad = (data.display.organizations || {})[area['@id']];
-  csvRows.push([area.name, 'Service area total', ...totals.map(val), ad ? ad.sa.change_fy2026_27 : '', ad ? ad.sa.fte_fy2026_27 : '']);
-  const foot = `<tfoot><tr class="budget-table__total"><th scope="row">Service area total</th>${totals.map((t) => num(val(t), money(val(t)))).join('')}${num(ad && ad.sa.change_fy2026_27, ad ? signed(ad.sa.change_fy2026_27) : '')}${num(ad && ad.sa.fte_fy2026_27, ad ? fteText(ad.sa.fte_fy2026_27) : '')}</tr></tfoot>`;
-  const top = [...series].sort((x, y) => y.values[2] - x.values[2])[0];
+  csvRows.push([area.name, 'Service area total', val(total), ad ? ad.sa.fte_fy2026_27 : '']);
+  const foot = `<tfoot><tr class="budget-table__total"><th scope="row">Service area total</th>${num(val(total), money(val(total)))}${num(ad && ad.sa.fte_fy2026_27, ad ? fteText(ad.sa.fte_fy2026_27) : '')}</tr></tfoot>`;
+  const top = [...series].sort((x, y) => y.value - x.value)[0];
   return {
-    totals, pages, csvRows, ad,
-    chart: charts(chart(`chart-${slugOfId(area['@id'])}`, `Expenditures by department, FY 2026-27`, 'bars', { keepOrder: true, labels: series.map((one) => one.name), series: [{ name: 'FY 2026-27 Proposed', values: series.map((one) => one.values[2]) }],
-      summary: `${top.name} is the largest share, ${Math.round((top.values[2] / val(totals[2])) * 100)}% of ${inMillions(val(totals[2]))} in FY 2026-27.` })),
-    table: table(`Expenditures, ${area.name}`, ['', ...YEARS.map((y) => y.label), 'Change', 'FTE'], rows, foot),
+    total, year, csvRows, ad,
+    chart: charts(chart(`chart-${slugOfId(area['@id'])}`, `Expenditures by department, ${year}`, 'bars', { keepOrder: true, labels: series.map((one) => one.name), series: [{ name: year, values: series.map((one) => one.value) }],
+      summary: `${top.name} is the largest share, ${Math.round((top.value / val(total)) * 100)}% of ${inMillions(val(total))} in ${year}.` })),
+    table: table(`Expenditures, ${area.name}, ${year}`, ['', year, 'FTE'], rows, foot),
   };
 }
 const slugOfId = (id) => id.split(/[/:]/).pop().replace(/^service-area-/, '');
 
 
 
-// Budget tables as lists of objects, for the Insights prompt: the rows of the CSVs, with their headings as keys.
-const objects = (rows) => rows.slice(1).map((r) => Object.fromEntries(rows[0].map((h, i) => [h || 'Line', r[i]])));
-
-
-// ---- Funds: a page for each ------------------------------------------------------------------------------
 // The names in the data are title-cased by a program ("Hhs", "Mcera"); a name is shown the way the County writes it.
 const fundName = (f) => f.name.replace(/\bHhs\b/g, 'HHS').replace(/\bMcera\b/g, 'MCERA').replace(/\bCdbg\b/g, 'CDBG').replace(/(?<=\w) (And|Or|Of|For|The) /g, (m, w) => ` ${w.toLowerCase()} `);
 const fundCode = (f) => ((f.identifier || []).find((i) => i.propertyID === 'local:fund-code') || {}).value || '';
 const fundSlug = (f) => `${fundCode(f)}-${fundName(f).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
-const BUDGET_NOTE = 'The budget figures come from the County of Marin Proposed Budget FY 2026-28 (the final edition). Its FY 2026-27 column is headed Proposed. Revenues are positive amounts. Net County cost and staff counts are the book\'s own figures.';
-
-// What the Program Overview says about a fund: the fund groups the lines name it for (the General Fund), by department.
-function fundBudget(data, fund, { orgById, orgHref, programName, lib }) {
-  if (!data) return null;
-  const groups = new Set(data.lines.filter((l) => l.fund && l.fund['@id'] === fund['@id']).map((l) => l.fundSource));
-  const rows = (data.display.programRows || []).filter((r) => groups.has(r.fundGroup));
-  if (!rows.length) return null;
-  const sum = (list, k) => list.reduce((n, r) => n + (r[k] || 0), 0);
-  const byDept = new Map();
-  rows.forEach((r) => (byDept.get(r.department) || byDept.set(r.department, []).get(r.department)).push(r));
-  const depts = [...byDept].map(([id, list]) => ({ org: orgById.get(id), list, exp25: sum(list, 'exp_fy2025_26'), exp26: sum(list, 'exp_fy2026_27'), rev25: sum(list, 'rev_fy2025_26'), rev26: sum(list, 'rev_fy2026_27'), ncc25: sum(list, 'ncc_fy2025_26'), ncc26: sum(list, 'ncc_fy2026_27') }))
-  const nameOf = (d) => (d.org && d.org.organizationClassification !== 'government' ? d.org.name : 'Non Departmental');
-  depts.sort((a, b) => byName(nameOf(a), nameOf(b)));
-  const total = (k) => depts.reduce((n, d) => n + d[k], 0);
-  const pages = new Set(rows.map((r) => r.page));
-  const body = depts.map((d) => `<tr><th scope="row">${d.org && d.org.organizationClassification !== 'government' ? `<a href="${orgHref(d.org)}">${esc(nameOf(d))}</a>` : esc(nameOf(d))}</th>${['exp25', 'exp26', 'rev25', 'rev26', 'ncc25', 'ncc26'].map((k) => num(d[k], money(d[k]))).join('')}</tr>`);
-  const foot = `<tfoot><tr class="budget-table__total"><th scope="row">All departments</th>${['exp25', 'exp26', 'rev25', 'rev26', 'ncc25', 'ncc26'].map((k) => num(total(k), money(total(k)))).join('')}</tr></tfoot>`;
-  const top = depts.filter((d) => d.exp26 > 0)[0];
-  const kpis = `<div class="mm-stats-kpis">${kpi('Expenditures, FY 2026-27', millions(total('exp26')))}${kpi('Revenues, FY 2026-27', millions(total('rev26')))}${kpi('Net County cost, FY 2026-27', millions(total('ncc26')))}</div>`;
-  const pie = chart('fund-chart-departments', 'Expenditures by department, FY 2026-27', 'bars', { keepOrder: true, labels: depts.filter((d) => d.exp26 > 0).map(nameOf), series: [{ name: 'FY 2026-27 Proposed', values: depts.filter((d) => d.exp26 > 0).map((d) => d.exp26) }],
-    summary: `${nameOf(top)} is the largest share, ${Math.round((top.exp26 / total('exp26')) * 100)}% of ${inMillions(total('exp26'))} in FY 2026-27.` }, false, lib);
-  const head = ['Department', 'Expenditures FY 2025-26', 'Expenditures FY 2026-27', 'Revenues FY 2025-26', 'Revenues FY 2026-27', 'Net County cost FY 2025-26', 'Net County cost FY 2026-27'];
-  const csvDepartments = [head, ...depts.map((d) => [nameOf(d), d.exp25, d.exp26, d.rev25, d.rev26, d.ncc25, d.ncc26])];
-  const csvPrograms = [['Department', 'Program', 'Book label', ...head.slice(1)], ...rows.map((r) => {
-    const d = orgById.get(r.department);
-    const p = r.program && programName ? programName(r.program) : null;
-    return [d && d.organizationClassification !== 'government' ? d.name : 'Non Departmental', p || r.label, r.label, r.exp_fy2025_26, r.exp_fy2026_27, r.rev_fy2025_26, r.rev_fy2026_27, r.ncc_fy2025_26, r.ncc_fy2026_27];
-  })];
-  return { kpis, pages, pie, body, foot, head, depts, csvDepartments, csvPrograms, nameOf,
-    lines: data.lines.filter((l) => l.fund && l.fund['@id'] === fund['@id']),
-    insights: { 'by department': objects(csvDepartments) } };
-}
 
 // A department's (or division's) Budget tab. Returns '' when the book has nothing for it.
 function organizationBudget(data, org, parent, link) {
@@ -385,4 +324,4 @@ function organizationBudget(data, org, parent, link) {
   return `<section class="section" id="budget" data-tab-section="budget" aria-labelledby="budget-heading" hidden><h2 id="budget-heading">Budget</h2>${parts.join('')}</section>`;
 }
 
-module.exports = { byName, BUDGET_SITE, useData, dataDir, fundName, fundCode, fundSlug, fundBudget, BUDGET_NOTE, programCsv, sourceList, programKpis, programRows, programBudget, areaBudget, organizationCsvs, linesFor, chart, charts, organizationKpis, organizationTypeChart, fteFor, fteText, pagesText, load, organizationBudget, figures, label, val, money, millions, signed, change, num, table, kpi, pageLink, esc, YEARS, LATEST, PREVIOUS };
+module.exports = { byName, BUDGET_SITE, useData, dataDir, fundName, fundCode, fundSlug, programCsv, programKpis, programRows, programBudget, areaBudget, organizationCsvs, linesFor, chart, charts, organizationKpis, organizationTypeChart, fteFor, fteText, load, organizationBudget, figures, label, val, money, millions, num, table, kpi, esc, YEARS, LATEST };

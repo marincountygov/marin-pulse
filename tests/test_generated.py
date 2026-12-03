@@ -275,11 +275,19 @@ class PageTests(unittest.TestCase):
         cards = re.search(r'id="programs".*?id="budget"', area, re.S).group(0)
         self.assertNotIn("Administered by", cards)
         self.assertNotIn("expenditures</p>", cards)
-        # A program's own page has a Budget tab with its fund groups, chart and the book's page.
+        # A service area's Budget tab is the latest budget only, then a link to the service area in Marin Budget.
+        tab = area[area.index('data-tab-section="budget"'):]
+        tab = tab[:tab.index("</section>")]
+        self.assertEqual(len(set(re.findall(r"FY \d{4}-\d{2}", tab))), 1, set(re.findall(r"FY \d{4}-\d{2}", tab)))
+        self.assertRegex(tab, r'<a class="app-out-link" href="https://marincountygov\.github\.io/marin-budget/budget/service-areas\.html#community-development-and-public-works">.*<span>Community Development and Public Works on Marin Budget</span></a></p>$')
+        # A program's own page has a Budget tab with its fund groups and chart for the latest budget, then a link to its department in Marin Budget.
         program = (ROOT / "programs/cda-building-and-safety.html").read_text(encoding="utf-8")
         self.assertIn('<a href="#budget">Budget</a>', program)
         self.assertIn("program-chart-groups-data", program)
-        self.assertRegex(program, r"Source</h3><ul><li>[^<]*pages? <a href=\"https://assets\.marincounty\.gov/")
+        tab = program[program.index('data-tab-section="budget"'):]
+        tab = tab[:tab.index("</section>")]
+        self.assertEqual(len(set(re.findall(r"FY \d{4}-\d{2}", tab))), 1)
+        self.assertRegex(tab, r'<a class="app-out-link" href="https://marincountygov\.github\.io/marin-budget/budget/accounting/departments/\d+\.html">.*<span>Community Development Agency on Marin Budget</span></a></p>$')
         # Programs open on a Dashboard, then About, like organizations.
         nav = re.search(r'<nav id="app-nav"[^>]*>(.*?)</nav>', program, re.S).group(1)
         self.assertEqual(re.findall(r">([^<]+)</a>", nav), ["Dashboard", "About", "Budget", "Data"])

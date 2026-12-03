@@ -88,7 +88,6 @@ const termLabel = (d) => { const m = /^P(\d+)Y$/.exec(d || ''); return m ? `${m[
 const { cleanDescription, cleanMission, cleanText, fixLabel } = require('./clean-text');
 const orgNames = orgs.flatMap((o) => [o.name, ...(o.alternateName || [])]);
 // A result card as the apps draw one, for records that are built into the page.
-const BUDGET_NOTE = budget.BUDGET_NOTE;
 const resultCard = ({ badge, title, href, byline, figures, text }) => `<li class="app-card mm-card"><div class="mm-card__body">${badge ? `<div class="mm-card__meta"><span class="app-badge">${esc(badge)}</span></div>` : ''}<h3 class="mm-card__title">${href ? `<a href="${esc(href)}">${esc(title)}</a>` : esc(title)}</h3>${byline ? `<p class="mm-card__byline">${byline}</p>` : ''}${figures ? `<p class="mm-card__byline">${esc(figures)}</p>` : ''}${text ? `<p class="mm-card__text">${esc(text)}</p>` : ''}</div></li>`;
 
 const TYPE_LABEL = {
@@ -416,16 +415,16 @@ function serviceAreasIndex() {
 
 function serviceAreaPage(a) {
   const own = programsOf(a);
-  // Its budget: the departments over three years, from the budget book.
+  // Its budget: the departments in the latest budget, from the budget book.
   const b = budgetData ? budget.areaBudget(budgetData, a, { orgById: byId, orgHref: (o) => rel('service-areas', urlOf(o)) }) : null;
   const csvs = [{ id: 'table', label: 'programs', rows: [['Program', 'Administered by', 'Description'], ...own.map((p) => { const by = byId.get([].concat(p.administeredBy)[0]['@id']); return [p.name, by ? by.name : '', p.description ? cleanText(p.description) : '']; })] }];
   csvs[0].tab = 'programs';
-  if (b) csvs[0].id = 'programs', csvs.push({ id: 'budget', label: 'budget', rows: [['Service area', 'Department or division', ...budget.YEARS.map((y) => y.label), 'Change', 'FTE'], ...b.csvRows], tab: 'budget' });
+  if (b) csvs[0].id = 'programs', csvs.push({ id: 'budget', label: 'budget', rows: [['Service area', 'Department or division', b.year, 'FTE'], ...b.csvRows], tab: 'budget' });
   const budgetTab = b
     ? `<section class="section" id="budget" data-tab-section="budget" aria-labelledby="budget-heading" hidden><h2 id="budget-heading">Budget</h2>` +
-      `<div class="mm-stats-kpis">${budget.kpi('Expenditures, FY 2026-27', budget.millions(budget.val(b.totals[2])))}${b.ad ? budget.kpi('Full-time equivalent staff', budget.fteText(b.ad.sa.fte_fy2026_27)) : ''}</div>` +
+      `<div class="mm-stats-kpis">${budget.kpi('Expenditures, FY 2026-27', budget.millions(budget.val(b.total)))}${b.ad ? budget.kpi('Full-time equivalent staff', budget.fteText(b.ad.sa.fte_fy2026_27)) : ''}</div>` +
       `<h3 id="budget-departments">Departments</h3>${b.chart}${b.table}` +
-      budget.sourceList(budgetData, b.pages, [['Budget lines (JSON-LD)', budget.BUDGET_SITE + 'budget/data/budget-lines.jsonld']], 'Figures are whole dollars as printed; the final edition still labels FY 2026-27 as Proposed. Each program\'s own figures are on its page.') + '</section>'
+      outLink(`${budget.BUDGET_SITE}budget/service-areas.html#${areaSlug(a)}`, BUDGET_ICON, `${a.name} on Marin Budget`) + '</section>'
     : '';
   // About: what the record says, and the departments in it.
   const kids = childrenOf(a);
@@ -440,7 +439,7 @@ function serviceAreaPage(a) {
   // Dashboard: a tight look at the other tabs, each with a link. With no budget it shows About.
   const areaPrograms = programsDash(own, 'service-areas');
   const dashboard = `<div id="dashboard" data-tab-section="dashboard" data-no-copy><div class="org-dashboard">` + (b
-    ? `<section class="org-dash" aria-labelledby="dash-budget"><h2 id="dash-budget">Budget</h2><div class="mm-stats-kpis">${budget.kpi('Expenditures, FY 2026-27', budget.millions(budget.val(b.totals[2])))}${b.ad ? budget.kpi('Full-time equivalent staff', budget.fteText(b.ad.sa.fte_fy2026_27)) : ''}</div><p class="org-dash__more"><a href="#budget">Budget</a></p></section>`
+    ? `<section class="org-dash" aria-labelledby="dash-budget"><h2 id="dash-budget">Budget</h2><div class="mm-stats-kpis">${budget.kpi('Expenditures, FY 2026-27', budget.millions(budget.val(b.total)))}${b.ad ? budget.kpi('Full-time equivalent staff', budget.fteText(b.ad.sa.fte_fy2026_27)) : ''}</div><p class="org-dash__more"><a href="#budget">Budget</a></p></section>`
     : `<section class="org-dash" aria-labelledby="dash-about"><h2 id="dash-about">About</h2><dl class="details">${aboutFacts.join('')}</dl><p class="org-dash__more"><a href="#about">About</a></p></section>`) + areaPrograms + `</div></div>`;
   const tabNav = `<nav id="app-nav" class="org-tabs" aria-label="Sections"><a href="#dashboard">Dashboard</a><a href="#about">About</a><a href="#programs">Programs</a>${b ? '<a href="#budget">Budget</a>' : ''}<a href="#data">Data</a></nav>`;
   const body = `<article class="content"><h1 class="doc-title">${esc(a.name)}</h1>${tabNav}${actions('service-area-' + areaSlug(a), 'article.content', true, csvs, { content: ['about', 'programs', b ? 'budget' : '', 'data'].filter(Boolean), json: ['about', 'programs', b ? 'budget' : '', 'data'].filter(Boolean) })}` +
@@ -463,7 +462,7 @@ function programPage(p) {
   if (where) facts.push(row('Area served', esc(where.name)));
   const record = [row('Record id', `<code>${esc(p['@id'])}</code>`), row('Record type', `<code>${esc(p['@type'])}</code>`)];
   if (p.programClassification) record.push(row('Classification', esc(fixLabel(typeof p.programClassification === 'string' ? p.programClassification : p.programClassification['@id'], orgNames))));
-  const budgetTab = budget.programBudget(budgetData, p, p.name, (id) => { const f = budgetData && budgetData.fundById.get(id); return f ? `${budget.BUDGET_SITE}budget/funds/${budget.fundSlug(f)}.html` : null; });
+  const budgetTab = budget.programBudget(budgetData, p, p.name, (id) => { const f = budgetData && budgetData.fundById.get(id); return f ? `${budget.BUDGET_SITE}budget/funds/${budget.fundSlug(f)}.html` : null; }, by.length ? budgetLink(by[0]) : '');
   const kpis = budget.programKpis(budgetData, p);
   const tabNav = `<nav id="app-nav" class="org-tabs" aria-label="Sections"><a href="#dashboard">Dashboard</a><a href="#about">About</a>${budgetTab ? '<a href="#budget">Budget</a>' : ''}<a href="#data">Data</a></nav>`;
   // The Dashboard is a tight look at the other tabs, each with a link to the tab. A program with no figures in the book has only About.
