@@ -419,7 +419,7 @@ function serviceAreaPage(a) {
   const b = budgetData ? budget.areaBudget(budgetData, a, { orgById: byId, orgHref: (o) => rel('service-areas', urlOf(o)) }) : null;
   const csvs = [{ id: 'table', label: 'programs', rows: [['Program', 'Administered by', 'Description'], ...own.map((p) => { const by = byId.get([].concat(p.administeredBy)[0]['@id']); return [p.name, by ? by.name : '', p.description ? cleanText(p.description) : '']; })] }];
   csvs[0].tab = 'programs';
-  if (b) csvs[0].id = 'programs', csvs.push({ id: 'budget', label: 'budget', rows: [['Service area', 'Department or division', b.year, 'FTE'], ...b.csvRows], tab: 'budget' });
+  if (b) csvs[0].id = 'programs', csvs.push({ id: 'budget', label: 'budget', rows: [['Service area', 'Department or division', `Expenditures ${b.year}`, `Revenues ${b.year}`, 'FTE'], ...b.csvRows], tab: 'budget' });
   const budgetTab = b
     ? `<section class="section" id="budget" data-tab-section="budget" aria-labelledby="budget-heading" hidden><h2 id="budget-heading">Budget</h2>` +
       `<div class="mm-stats-kpis">${budget.kpi('Expenditures, FY 2026-27', budget.millions(budget.val(b.total)))}${b.ad ? budget.kpi('Full-time equivalent staff', budget.fteText(b.ad.sa.fte_fy2026_27)) : ''}</div>` +
@@ -439,7 +439,7 @@ function serviceAreaPage(a) {
   // Dashboard: a tight look at the other tabs, each with a link. With no budget it shows About.
   const areaPrograms = programsDash(own, 'service-areas');
   const dashboard = `<div id="dashboard" data-tab-section="dashboard" data-no-copy><div class="org-dashboard">` + (b
-    ? `<section class="org-dash" aria-labelledby="dash-budget"><h2 id="dash-budget">Budget</h2><div class="mm-stats-kpis">${budget.kpi('Expenditures, FY 2026-27', budget.millions(budget.val(b.total)))}${b.ad ? budget.kpi('Full-time equivalent staff', budget.fteText(b.ad.sa.fte_fy2026_27)) : ''}</div><p class="org-dash__more"><a href="#budget">Budget</a></p></section>`
+    ? `<section class="org-dash" aria-labelledby="dash-budget"><h2 id="dash-budget">Budget</h2><div class="mm-stats-kpis">${budget.kpi('Expenditures, FY 2026-27', budget.millions(budget.val(b.total)))}${b.ad ? budget.kpi('Full-time equivalent staff', budget.fteText(b.ad.sa.fte_fy2026_27)) : ''}</div>${b.dashChart}<p class="org-dash__more"><a href="#budget">Budget</a></p></section>`
     : `<section class="org-dash" aria-labelledby="dash-about"><h2 id="dash-about">About</h2><dl class="details">${aboutFacts.join('')}</dl><p class="org-dash__more"><a href="#about">About</a></p></section>`) + areaPrograms + `</div></div>`;
   const tabNav = `<nav id="app-nav" class="org-tabs" aria-label="Sections"><a href="#dashboard">Dashboard</a><a href="#about">About</a><a href="#programs">Programs</a>${b ? '<a href="#budget">Budget</a>' : ''}<a href="#data">Data</a></nav>`;
   const body = `<article class="content"><h1 class="doc-title">${esc(a.name)}</h1>${tabNav}${actions('service-area-' + areaSlug(a), 'article.content', true, csvs, { content: ['about', 'programs', b ? 'budget' : '', 'data'].filter(Boolean), json: ['about', 'programs', b ? 'budget' : '', 'data'].filter(Boolean) })}` +
@@ -467,7 +467,7 @@ function programPage(p) {
   const tabNav = `<nav id="app-nav" class="org-tabs" aria-label="Sections"><a href="#dashboard">Dashboard</a><a href="#about">About</a>${budgetTab ? '<a href="#budget">Budget</a>' : ''}<a href="#data">Data</a></nav>`;
   // The Dashboard is a tight look at the other tabs, each with a link to the tab. A program with no figures in the book has only About.
   const dashboard = `<div id="dashboard" data-tab-section="dashboard"><div class="org-dashboard">` + (kpis
-    ? `<section class="org-dash" aria-labelledby="dash-budget"><h2 id="dash-budget">Budget</h2>${kpis}<p class="org-dash__more"><a href="#budget">Budget</a></p></section>`
+    ? `<section class="org-dash" aria-labelledby="dash-budget"><h2 id="dash-budget">Budget</h2>${kpis}${budget.charts(budget.programChart(budgetData, p, 'dash-chart-groups'))}<p class="org-dash__more"><a href="#budget">Budget</a></p></section>`
     : `<section class="org-dash" aria-labelledby="dash-about"><h2 id="dash-about">About</h2><dl class="details">${facts.join('')}</dl><p class="org-dash__more"><a href="#about">About</a></p></section>`) + `</div></div>`;
   const rowsCsv = budgetTab ? budget.programCsv(budgetData, p) : null;
   const csvs = rowsCsv ? [{ id: 'table', label: 'budget', rows: rowsCsv, tab: 'budget' }] : [];

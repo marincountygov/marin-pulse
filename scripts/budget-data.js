@@ -238,6 +238,17 @@ function programCsv(data, program) {
   return [['Fund group', `Expenditures ${year}`, `Revenues ${year}`, `Net County cost ${year}`], ...rows.map((r) => [r.group, get(r, 'exp'), get(r, 'rev'), get(r, 'ncc')])];
 }
 
+// Where a program's money goes, by fund group, in the latest budget: on its Dashboard and its Budget tab.
+function programChart(data, program, id) {
+  const rows = programRows(data, program['@id']);
+  if (!rows.length) return '';
+  const b = KEYS.fy2026_27;
+  const year = YEARS.find((y) => y.key === LATEST).label;
+  const top = [...rows].sort((x, y) => (y.exp[b] || 0) - (x.exp[b] || 0))[0];
+  return chart(id, `Expenditures by fund group, ${year}`, 'bars', { labels: rows.map((r) => r.group), series: [{ name: year, values: rows.map((r) => r.exp[b] || 0) }],
+    summary: `${rows.length === 1 ? top.group : top.group + ' is the largest fund group'} at ${inMillions(top.exp[b] || 0)} in ${year}.` });
+}
+
 // A program's Budget tab: the latest budget only. Its key numbers, its fund groups, then the link to Marin Budget.
 function programBudget(data, program, name, fundHref, link) {
   const rows = programRows(data, program['@id']);
@@ -247,13 +258,12 @@ function programBudget(data, program, name, fundHref, link) {
   const fmt = (v) => num(v === undefined ? 0 : v, money(v === undefined ? 0 : v));
   const body = rows.map((r) => `<tr><th scope="row">${r.fund && fundHref && fundHref(r.fund) ? `<a href="${fundHref(r.fund)}">${esc(r.group)}</a>` : esc(r.group)}</th>${fmt(r.exp[b])}${fmt(r.rev[b])}${fmt(r.ncc[b])}</tr>`);
   const total = `<tfoot><tr class="budget-table__total"><th scope="row">All fund groups</th>${['exp', 'rev', 'ncc'].map((kind) => num(sumBy(rows, kind, b), money(sumBy(rows, kind, b)))).join('')}</tr></tfoot>`;
-  const top = [...rows].sort((x, y) => (y.exp[b] || 0) - (x.exp[b] || 0))[0];
-  const chartHtml = chart('program-chart-groups', `Expenditures by fund group, ${year}`, 'bars', {
-    labels: rows.map((r) => r.group), series: [{ name: year, values: rows.map((r) => r.exp[b] || 0) }],
-    summary: `${rows.length === 1 ? top.group : top.group + ' is the largest fund group'} at ${inMillions(top.exp[b] || 0)} in ${year}.`,
-  });
+  const topRev = [...rows].sort((x, y) => (y.rev[b] || 0) - (x.rev[b] || 0))[0];
+  const both = chart('program-chart-revenues', `Expenditures, revenues and net County cost by fund group, ${year}`, 'columns', { labels: rows.map((r) => r.group),
+    series: [['Expenditures', 'exp'], ['Revenues', 'rev'], ['Net County cost', 'ncc']].map(([n, kind]) => ({ name: n, values: rows.map((r) => r[kind][b] || 0) })),
+    summary: `${topRev.group} brings in the most revenue, ${inMillions(topRev.rev[b] || 0)} in ${year}.` });
   return `<section class="section" id="budget" data-tab-section="budget" aria-labelledby="budget-heading" hidden><h2 id="budget-heading">Budget</h2>${programKpis(data, program)}` +
-    `<h3 id="budget-by-fund">Fund groups</h3>${charts(chartHtml)}` +
+    `<h3 id="budget-by-fund">Fund groups</h3>${charts(programChart(data, program, 'program-chart-groups'), both)}` +
     table(`Budget by fund group, ${year}`, ['Fund group', 'Expenditures', 'Revenues', 'Net County cost'], body, total) +
     (link || '') + `</section>`;
 }
@@ -264,27 +274,32 @@ function areaBudget(data, area, { orgById, orgHref }) {
   if (!total) return null;
   const year = YEARS.find((y) => y.key === LATEST).label;
   const kids = (total.hasPart || []).map((p) => data.byId.get(p['@id'])).sort((x, y) => byName(x.name, y.name));
-  const series = [];
-  const csvRows = [];
-  const rows = kids.map((k) => {
+  // A department's line of a kind: from its own record, or (a row the book gives no record) from the line's address.
+  const lineOf = (k, o, tail) => (o ? (data.idx.get(LATEST).get(o['@id']) || new Map()).get(tail) : data.lines.find((l) => l['@id'].endsWith(`/${LATEST}/${k['@id'].split('/').slice(-2)[0]}/${tail}`)));
+  const depts = kids.map((k) => {
     const o = k.administrativeClassification && orgById.get(k.administrativeClassification['@id']);
-    const line = o ? (data.idx.get(LATEST).get(o['@id']) || new Map()).get('expenditure-total') : data.lines.find((l) => l['@id'].endsWith(`/${LATEST}/${k['@id'].split('/').slice(-2)[0]}/expenditure-total`));
-    const v = val(line);
     const d = (data.display.organizations || {})[o ? o['@id'] : k.name];
-    csvRows.push([area.name, k.name, v, d ? d.sa.fte_fy2026_27 : '']);
-    if (v) series.push({ name: o ? o.name : k.name, value: v });
-    const name = o ? `<a href="${orgHref(o)}">${esc(k.name)}</a>` : esc(k.name);
-    return `<tr><th scope="row">${name}</th>${num(v, money(v))}${num(d && d.sa.fte_fy2026_27, d ? fteText(d.sa.fte_fy2026_27) : '')}</tr>`;
+    return { k, o, name: o ? o.name : k.name, exp: val(lineOf(k, o, 'expenditure-total')), rev: val(lineOf(k, o, 'revenue-total')), fte: d ? d.sa.fte_fy2026_27 : null };
   });
+  const shown = depts.filter((x) => x.exp);
+  const rows = depts.map((x) => `<tr><th scope="row">${x.o ? `<a href="${orgHref(x.o)}">${esc(x.k.name)}</a>` : esc(x.k.name)}</th>${num(x.exp, money(x.exp))}${num(x.rev, money(x.rev))}${num(x.fte, x.fte == null ? '' : fteText(x.fte))}</tr>`);
+  const csvRows = depts.map((x) => [area.name, x.k.name, x.exp, x.rev, x.fte == null ? '' : x.fte]);
   const ad = (data.display.organizations || {})[area['@id']];
-  csvRows.push([area.name, 'Service area total', val(total), ad ? ad.sa.fte_fy2026_27 : '']);
-  const foot = `<tfoot><tr class="budget-table__total"><th scope="row">Service area total</th>${num(val(total), money(val(total)))}${num(ad && ad.sa.fte_fy2026_27, ad ? fteText(ad.sa.fte_fy2026_27) : '')}</tr></tfoot>`;
-  const top = [...series].sort((x, y) => y.value - x.value)[0];
+  const revSum = depts.some((x) => x.rev != null) ? depts.reduce((n, x) => n + (x.rev || 0), 0) : null;
+  csvRows.push([area.name, 'Service area total', val(total), revSum == null ? '' : revSum, ad ? ad.sa.fte_fy2026_27 : '']);
+  const foot = `<tfoot><tr class="budget-table__total"><th scope="row">Service area total</th>${num(val(total), money(val(total)))}${num(revSum, revSum == null ? '' : money(revSum))}${num(ad && ad.sa.fte_fy2026_27, ad ? fteText(ad.sa.fte_fy2026_27) : '')}</tr></tfoot>`;
+  const top = [...shown].sort((x, y) => y.exp - x.exp)[0];
+  const share = (id) => chart(id, `Expenditures by department, ${year}`, 'bars', { keepOrder: true, labels: shown.map((x) => x.name), series: [{ name: year, values: shown.map((x) => x.exp) }],
+    summary: `${top.name} is the largest share, ${Math.round((top.exp / val(total)) * 100)}% of ${inMillions(val(total))} in ${year}.` });
+  const topRev = [...shown].sort((x, y) => (y.rev || 0) - (x.rev || 0))[0];
+  const both = chart(`chart-${slugOfId(area['@id'])}-revenues`, `Revenues and expenditures by department, ${year}`, 'columns', { labels: shown.map((x) => x.name),
+    series: [{ name: 'Expenditures', values: shown.map((x) => x.exp) }, { name: 'Revenues', values: shown.map((x) => x.rev || 0) }],
+    summary: `${topRev.name} brings in the most revenue, ${inMillions(topRev.rev || 0)} in ${year}.` });
   return {
     total, year, csvRows, ad,
-    chart: charts(chart(`chart-${slugOfId(area['@id'])}`, `Expenditures by department, ${year}`, 'bars', { keepOrder: true, labels: series.map((one) => one.name), series: [{ name: year, values: series.map((one) => one.value) }],
-      summary: `${top.name} is the largest share, ${Math.round((top.value / val(total)) * 100)}% of ${inMillions(val(total))} in ${year}.` })),
-    table: table(`Expenditures, ${area.name}, ${year}`, ['', year, 'FTE'], rows, foot),
+    dashChart: charts(share(`dash-chart-${slugOfId(area['@id'])}`)),
+    chart: charts(share(`chart-${slugOfId(area['@id'])}`), both),
+    table: table(`Expenditures, ${area.name}, ${year}`, ['', 'Expenditures', 'Revenues', 'FTE'], rows, foot),
   };
 }
 const slugOfId = (id) => id.split(/[/:]/).pop().replace(/^service-area-/, '');
@@ -324,4 +339,4 @@ function organizationBudget(data, org, parent, link) {
   return `<section class="section" id="budget" data-tab-section="budget" aria-labelledby="budget-heading" hidden><h2 id="budget-heading">Budget</h2>${parts.join('')}</section>`;
 }
 
-module.exports = { byName, BUDGET_SITE, useData, dataDir, fundName, fundCode, fundSlug, programCsv, programKpis, programRows, programBudget, areaBudget, organizationCsvs, linesFor, chart, charts, organizationKpis, organizationTypeChart, fteFor, fteText, load, organizationBudget, figures, label, val, money, millions, num, table, kpi, esc, YEARS, LATEST };
+module.exports = { programChart, byName, BUDGET_SITE, useData, dataDir, fundName, fundCode, fundSlug, programCsv, programKpis, programRows, programBudget, areaBudget, organizationCsvs, linesFor, chart, charts, organizationKpis, organizationTypeChart, fteFor, fteText, load, organizationBudget, figures, label, val, money, millions, num, table, kpi, esc, YEARS, LATEST };
