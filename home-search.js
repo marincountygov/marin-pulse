@@ -1,5 +1,6 @@
-// The search box on the Marin Pulse home page: type a word, see the County's organizations, programs, places, services and people
-// that have it, grouped by kind, each opening its page here.
+// The search box on the Marin Pulse home page: type a word, see the County's organizations, programs, places, services, people,
+// projects and events that have it, grouped by kind, each opening its page here. The kinds, their order and their group headings
+// come from the list itself ("kinds").
 // It is plain on purpose. Lower case, accents ignored, every word typed must match the start of a word in a name, an other name or a description.
 // One list feeds it: data/search-index.json (copied from marin-data, never edited here). Each entry's address is relative to this page.
 // Without JavaScript the box stays hidden and the collections are all there is.
@@ -12,8 +13,8 @@
   if (!box || !input || !statusEl || !resultsEl || !grid) return;
   box.hidden = false;
 
-  const KINDS = ["Organization", "Program", "Place", "Service", "Person"];
-  const PLURAL = { Organization: "Organizations", Program: "Programs", Place: "Places", Service: "Services", Person: "People" };
+  let KINDS = [];
+  let PLURAL = {};
   const SHOWN = 60; // the most results listed; the count says how many there are
   const plain = (text) => String(text || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const words = (text) => window.marinSearchWords(text);
@@ -33,6 +34,8 @@
   const load = () => {
     if (!loading) {
       loading = read("data/search-index.json").then((data) => {
+        KINDS = ((data && data.kinds) || []).map((x) => x.k);
+        PLURAL = Object.fromEntries(((data && data.kinds) || []).map((x) => [x.k, x.plural]));
         entries = fromList(data).map((e) => ({ ...e, nw: words(e.n), aw: words(e.a), dw: words(e.d), name: plain(e.n), code: plain(e.c), alt: e.alts.map(plain) }));
       });
     }

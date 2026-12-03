@@ -30,7 +30,6 @@
       "stats": {
         "src": "monitors/{value}.json",
         "records": "items",
-        "intro": "Based on the latest mentions this monitor found.",
         "kpis": {
           "compute": [
             [
@@ -63,7 +62,8 @@
         "exclude": "sourceType=social",
         "unique": "id"
       },
-      "includeChildren": true
+      "includeChildren": true,
+      "linkText": "{name} on Marin Mentions"
     }
   ]
 }
