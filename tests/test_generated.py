@@ -53,7 +53,7 @@ def visible_text(html: str) -> str:
     return "".join(parser.parts)
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = sorted(p for p in [ROOT / "index.html", *(ROOT / "organization").glob("*.html"), *(ROOT / "service-areas").glob("*.html"), *(ROOT / "programs").glob("*.html"), *(ROOT / "places").glob("*.html"), *(ROOT / "projects").glob("*.html")])
+PAGES = sorted(p for p in [ROOT / "index.html", *(ROOT / "organization").glob("*.html"), *(ROOT / "service-areas").glob("*.html"), *(ROOT / "programs").glob("*.html"), *(ROOT / "places").glob("*.html"), *(ROOT / "projects").glob("*.html"), *(ROOT / "people").glob("*.html"), *(ROOT / "events").glob("*.html")])
 UPDATED = re.compile(r'<p class="doc-updated">Updated [^<]*</p>')
 
 
@@ -399,7 +399,7 @@ class PageTests(unittest.TestCase):
                     ok = target.is_file() or (target.is_dir() and (target / "index.html").is_file())
                     self.assertTrue(ok, f"{name}: {ref} does not exist")
 
-    def test_a_place_with_census_statistics_shows_them_in_its_about_tab(self):
+    def test_a_place_with_census_statistics_shows_them_in_its_census_tab(self):
         data = ROOT / "organization" / "data"
         records = json.loads((data / "jurisdictions.jsonld").read_text(encoding="utf-8"))["@graph"]
         code = lambda r: next(i["value"] for i in r["identifier"] if i["propertyID"] == "gs:local")
@@ -411,14 +411,22 @@ class PageTests(unittest.TestCase):
             if page.name == "index.html":
                 continue
             html = page.read_text(encoding="utf-8")
-            about = re.search(r'<div id="about" data-tab-section="about" hidden>(.*?)</div>(?=<(?:section|div) (?:class="[^"]*" )?(?:id|data-)[^>]*(?:hidden|data-tab)|<div id=")', html, re.S)
+            about = re.search(r'<div id="about" data-tab-section="about" hidden>(.*?)</div>', html, re.S)
             self.assertIsNotNone(about, f"{page.name} has an About tab")
-            has = 'id="census-heading"' in about.group(1)
+            self.assertNotIn("census", about.group(1), f"{page.name}: the Census tables are not in the About tab")
+            has = 'id="census-heading"' in html
             if page.stem not in with_geoid:
-                self.assertFalse(has, f"{page.name} has no Census area, so no Census section")
+                self.assertFalse(has, f"{page.name} has no Census area, so no Census tab")
+                self.assertNotIn('href="#census"', html)
                 continue
-            self.assertTrue(has, f"{page.name} shows its Census statistics in the About tab")
-            census = re.search(r'<section class="section" aria-labelledby="census-heading">(.*?)</p></section>', about.group(1), re.S).group(1)
+            self.assertTrue(has, f"{page.name} shows its Census statistics in a Census tab")
+            self.assertIn('<a href="#about">About</a><a href="#census">Census</a>', html, f"{page.name}: Census comes right after About")
+            census = re.search(r'<section class="section" id="census" data-tab-section="census" aria-labelledby="census-heading" hidden>(.*?)</p></section>', html, re.S).group(1)
+            # The Dashboard shows three numbers and links to the tab.
+            dash = re.search(r'<section class="org-dash" aria-labelledby="dash-census">(.*?)</section>', html, re.S).group(1)
+            self.assertEqual(re.findall(r'<p class="app-help-text">([^<]+)</p>', dash), ["Total population", "Median age", "Average household size"])
+            self.assertIn('href="#census"', dash)
+            self.assertIn('data-download-csv="census"', html, f"{page.name}: the Census tab downloads as a CSV")
             # the same as a place's page in Marin Census: a table for each topic, four columns, every measure
             self.assertEqual(census.count("<table>"), 10, f"{page.name} has a table for each topic")
             self.assertEqual(census.count('class="place-topic"'), 10)
@@ -461,6 +469,68 @@ class PageTests(unittest.TestCase):
         self.assertRegex(oak, r"<dt>District</dt><dd><a href=\"marin-district-2.html\">District 2</a></dd>")
         venue = (ROOT / "places/civic-center.html").read_text(encoding="utf-8")
         self.assertNotIn("marin-reach", venue)
+
+    def test_no_page_shows_marin_reach(self):
+        # Marin Reach shows nowhere for now: no tab, Dashboard card or link, and no Reach code in the generator.
+        for page in PAGES:
+            self.assertNotIn("marin-reach", page.read_text(encoding="utf-8"), page.name)
+        self.assertNotRegex((ROOT / "scripts/build-organization.js").read_text(encoding="utf-8"), r"(?i)\breach\b")
+
+    def test_home_cards_come_from_home_json_in_order(self):
+        cards = json.loads((ROOT / "home.json").read_text(encoding="utf-8"))["cards"]
+        self.assertEqual([c["id"] for c in cards], ["organization", "places", "service-areas", "projects", "people", "events"])
+        home = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r'<h2><a href="([^"]+)">', home), [c["href"] for c in cards])
+
+    def test_people_have_a_page_each_with_their_mentions(self):
+        data = ROOT / "organization" / "data"
+        people = json.loads((data / "people.jsonld").read_text(encoding="utf-8"))["@graph"]
+        code = lambda r: next(i["value"] for i in r["identifier"] if i["propertyID"] == "gs:local")
+        monitor = lambda r: next(i["value"] for i in r["identifier"] if i["propertyID"] == "local:marin-mentions-monitor-id")
+        pages = sorted(p.stem for p in (ROOT / "people").glob("*.html") if p.name != "index.html")
+        self.assertEqual(pages, sorted(code(r) for r in people), "a page for every person")
+        index = (ROOT / "people/index.html").read_text(encoding="utf-8")
+        names = re.findall(r'<h2><a href="[^"]+">([^<]+)</a></h2>', index)
+        self.assertEqual(names, sorted((r["name"] for r in people), key=str.casefold), "A to Z")
+        for r in people:
+            page = (ROOT / "people" / f"{code(r)}.html").read_text(encoding="utf-8")
+            self.assertIn('id="mentions"', page, r["name"])
+            self.assertIn(f"monitors/{monitor(r)}.json", page, r["name"])
+        sackett = (ROOT / "people/mary-sackett.html").read_text(encoding="utf-8")
+        self.assertIn('<a href="../places/marin-district-1.html">District 1</a>', sackett)
+        self.assertIn('<a href="../organization/board.html">', sackett)
+        self.assertIn("<p>Supervisor, District 1</p>", index)
+        # Where Pulse already names a person, the name links to their page.
+        self.assertIn('href="../people/mary-sackett.html"', (ROOT / "organization/board.html").read_text(encoding="utf-8"))
+        self.assertIn('href="../people/mary-sackett.html"', (ROOT / "places/marin-district-1.html").read_text(encoding="utf-8"))
+
+    def test_events_have_a_page_each_with_their_mentions(self):
+        events = json.loads((ROOT / "organization/data/events.jsonld").read_text(encoding="utf-8"))["@graph"]
+        code = lambda r: next(i["value"] for i in r["identifier"] if i["propertyID"] == "gs:local")
+        pages = sorted(p.stem for p in (ROOT / "events").glob("*.html") if p.name != "index.html")
+        self.assertEqual(pages, sorted(code(r) for r in events))
+        for r in events:
+            page = (ROOT / "events" / f"{code(r)}.html").read_text(encoding="utf-8")
+            self.assertIn('id="mentions"', page, r["name"])
+
+    def test_every_service_shows_on_its_providers_page(self):
+        services = json.loads((ROOT / "organization/data/services.jsonld").read_text(encoding="utf-8"))["@graph"]
+        self.assertTrue(services)
+        for x in services:
+            page = (ROOT / "organization" / (x["provider"]["@id"].split("/")[-1] + ".html")).read_text(encoding="utf-8")
+            self.assertIn('<a href="#services">Services</a>', page)
+            self.assertIn(f">{x['name']}</h3>", page, x["name"])
+
+    def test_projects_link_to_the_office_that_runs_them_and_back(self):
+        data = [x for x in json.loads((ROOT / "projects/data/projects.json").read_text(encoding="utf-8"))["projects"] if x.get("pulse")]
+        for x in data:
+            self.assertIn("owner", x, f"{x['id']} names the organization that runs it")
+            org = x["owner"].split("/")[-1]
+            page = (ROOT / "projects" / f"{x['id']}.html").read_text(encoding="utf-8")
+            self.assertIn(f'<dt>Run by</dt><dd><a href="../organization/{org}.html">', page)
+            owner = (ROOT / "organization" / f"{org}.html").read_text(encoding="utf-8")
+            self.assertIn('<a href="#projects">Projects</a>', owner)
+            self.assertIn(f'href="../projects/{x["id"]}.html"', owner)
 
     def test_projects_have_a_page_each_with_the_apps_they_name(self):
         data = json.loads((ROOT / "projects/data/projects.json").read_text(encoding="utf-8"))["projects"]

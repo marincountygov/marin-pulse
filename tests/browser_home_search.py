@@ -64,6 +64,16 @@ def run(page, base):
     hrefs = page.eval_on_selector_all("#home-search-results li a", "els => els.map(e => e.getAttribute('href'))")
     require(all(not h.startswith("http") for h in hrefs), f"Results open pages of this site: {hrefs[:3]}")
 
+    # Each group's heading is the plural the list gives for its kind (People, not Persons).
+    page.fill("#home-search-input", "Sackett")
+    wait_until(page, "document.querySelectorAll('#home-search-results li a').length > 0")
+    headings = page.locator("#home-search-results h2").all_inner_texts()
+    require(any(h.startswith("People (") for h in headings), f"A person is listed under People: {headings}")
+    hrefs = page.eval_on_selector_all("#home-search-results li a", "els => els.map(e => e.getAttribute('href'))")
+    require("people/mary-sackett.html" in hrefs, f"A person opens their own page: {hrefs}")
+    page.fill("#home-search-input", word)
+    wait_until(page, "document.querySelectorAll('#home-search-results li a').length > 0")
+
     # The keyboard: Down into the list, Up back to the box.
     page.focus("#home-search-input")
     page.keyboard.press("ArrowDown")
