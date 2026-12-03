@@ -93,7 +93,7 @@
   border-radius: 0.375rem;
 }
 
-/* The statistics of a place (the Census section): one table for each topic, the same as a place's page in Marin Census.
+/* The statistics of a place (the Census tab): one table for each topic, the same as a place's page in Marin Census.
    A value, and beside it what it is out of. */
 .place-topic h3 {
   margin: 1.5rem 0 0.5rem;
