@@ -1,4 +1,4 @@
-# Marin App Shell 2.17.0
+# Marin App Shell 2.18.0
 
 Pinned Marin UI baseline: 1.51.0.
 
@@ -34,4 +34,4 @@ geometry, so icon rendering requires no extra runtime request.
 
 `manifest.json` records release/file hashes and managed companion assets.
 `brand-source.json` records the reviewed input provenance. Set the app's
-`platform.shell` to `2.17.0` and validate before publishing.
+`platform.shell` to `2.18.0` and validate before publishing.
