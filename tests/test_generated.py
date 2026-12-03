@@ -276,9 +276,10 @@ class PageTests(unittest.TestCase):
         self.assertNotIn("Administered by", cards)
         self.assertNotIn("expenditures</p>", cards)
         # Like a department, a service area and a program have a chart on the Dashboard and two in the Budget tab.
-        for page in (area, (ROOT / "programs/cda-building-and-safety.html").read_text(encoding="utf-8")):
+        for page in (area, (ROOT / "programs/cda-building-and-safety.html").read_text(encoding="utf-8"), (ROOT / "organization/cda.html").read_text(encoding="utf-8")):
             dash = page[page.index('data-tab-section="dashboard"'):page.index('data-tab-section="about"')]
-            self.assertEqual(dash.count("<div data-chart "), 1)
+            dash = dash[dash.index('id="dash-budget"'):]
+            self.assertEqual(dash[:dash.index("</section>")].count("<div data-chart "), 1)
             tab = page[page.index('data-tab-section="budget"'):]
             self.assertEqual(tab[:tab.index("</section>")].count("<div data-chart "), 2)
         # A service area's Budget tab is the latest budget only, then a link to the service area in Marin Budget.

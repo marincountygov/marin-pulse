@@ -331,8 +331,19 @@ function organizationBudget(data, org, parent, link) {
     const names = now.expTypes.map(label);
     const values = now.expTypes.map((l) => val(l) || 0);
     const top = values.indexOf(Math.max(...values));
+    // The second chart: where the money comes from by type, or, with no revenues, the totals the book prints.
+    const revenueChart = () => {
+      if (now.revTypes.length) {
+        const rn = now.revTypes.map(label);
+        const rv = now.revTypes.map((l) => val(l) || 0);
+        const rt = rv.indexOf(Math.max(...rv));
+        return chart('budget-chart-revenues', `Revenues by type, ${year}`, 'bars', { labels: rn, series: [{ name: year, values: rv }], summary: `${rn[rt]} is the largest revenue at ${inMillions(rv[rt])} in ${year}.` });
+      }
+      const t = [['Expenditures', val(now.expTotal)], ...(ncc ? [['Net County cost', ncc.fy2026_27]] : [])];
+      return chart('budget-chart-revenues', `Expenditures and net County cost, ${year}`, 'columns', { labels: [year], series: t.map(([n, v]) => ({ name: n, values: [v] })), summary: `Expenditures are ${inMillions(val(now.expTotal))} in ${year}.` });
+    };
     parts.push(`<h3 id="budget-by-type">Revenues and expenditures</h3>` +
-      charts(chart('budget-chart-types', `Expenditures by type, ${year}`, 'bars', { labels: names, series: [{ name: year, values }], summary: `${names[top]} is the largest type at ${inMillions(values[top])} in ${year}.` })) +
+      charts(chart('budget-chart-types', `Expenditures by type, ${year}`, 'bars', { labels: names, series: [{ name: year, values }], summary: `${names[top]} is the largest type at ${inMillions(values[top])} in ${year}.` }), revenueChart()) +
       table(`Revenues and expenditures, ${year}`, ['', year], rows));
   }
   if (link) parts.push(link);
