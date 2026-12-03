@@ -471,6 +471,13 @@ class PageTests(unittest.TestCase):
             self.assertNotIn("marin-reach", page.read_text(encoding="utf-8"), page.name)
         self.assertNotRegex((ROOT / "scripts/build-organization.js").read_text(encoding="utf-8"), r"(?i)\breach\b")
 
+    def test_page_descriptions_have_no_links(self):
+        # A lede is the home card's words as plain text.
+        for page in PAGES:
+            for lede in re.findall(r'<p class="lede">(.*?)</p>', page.read_text(encoding="utf-8"), re.S):
+                self.assertNotIn("<a ", lede, page.name)
+        self.assertIn('<p class="lede">County departments, offices and other bodies</p>', (ROOT / "organization/index.html").read_text(encoding="utf-8"))
+
     def test_home_cards_come_from_home_json_in_order(self):
         cards = json.loads((ROOT / "home.json").read_text(encoding="utf-8"))["cards"]
         self.assertEqual([c["id"] for c in cards], ["organization", "places", "service-areas", "projects", "people", "events"])

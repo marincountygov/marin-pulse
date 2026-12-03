@@ -130,7 +130,8 @@ const FAVICON = "<link rel=\"icon\" type=\"image/svg+xml\" href=\"data:image/svg
 // lede and its meta description; `link` makes the word County a link to the County's own page.
 const homeCards = new Map(JSON.parse(fs.readFileSync(path.join(ROOT, 'home.json'), 'utf8')).cards.map((c) => [c.id, c]));
 const describe = (id) => { const c = homeCards.get(id); if (!c) throw new Error(`home.json has no card ${id}`); return c.description; };
-const lede = (id, link) => `<p class="lede">${link ? esc(describe(id)).replace('County', `<a href="${esc(link)}">County</a>`) : esc(describe(id))}</p>`;
+// A lede is the home card's description as plain text, never with a link in it.
+const lede = (id) => `<p class="lede">${esc(describe(id))}</p>`;
 
 // A link to another app: the shared box with that app's icon, "{subject} on {app name}" (marin-ui, "Link to another app").
 const outLink = (href, icon, text) => `<p><a class="app-out-link" href="${esc(href)}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><span>${esc(text)}</span></a></p>`;
@@ -154,7 +155,7 @@ function indexPage() {
     .map((kind) => [kind, listed.filter((o) => o.organizationClassification === kind)])
     .filter(([, members]) => members.length);
   const csvs = [{ id: 'table', label: 'organizations', rows: [['Name', 'Type', 'Part of', 'Website', 'Telephone'], ...groups.flatMap(([, members]) => members.map((o) => { const par = parentOf(o); return [o.name, typeLabel(o), par && par !== county ? par.name : '', o.url || '', o.telephone || '']; }))] }];
-  const body = `<section class="hero"><h1>Organization</h1>${lede('organization', rel('organization', urlOf(county)))}${actions('organization', '#main', false, csvs)}</section>` +
+  const body = `<section class="hero"><h1>Organization</h1>${lede('organization')}${actions('organization', '#main', false, csvs)}</section>` +
     groups.map(([kind, members]) => `<h2>${esc(groupHeading(kind, members))}</h2><section class="docs-grid" aria-label="${esc(groupHeading(kind, members))}">${members.map(card).join('')}</section>`).join('') + jsonBlock(null, './page-data.js', csvs);
   return shell('Organization', describe('organization'), body);
 }
@@ -410,7 +411,7 @@ function serviceAreasIndex() {
   }).join('');
   const csvs = [{ id: 'table', label: 'service areas', rows: [['Service area', 'Programs'], ...areas.map((a) => [a.name, programsOf(a).length])] }];
   return shell('Service areas', describe('service-areas'),
-    `<section class="hero"><h1>Service areas</h1>${lede('service-areas', `../organization/${page(county)}`)}${actions('service-areas', '#main', false, csvs)}</section><section class="docs-grid" aria-label="Service areas">${cards}</section>` + jsonBlock(null, '../organization/page-data.js', csvs), ICON_LAYERS);
+    `<section class="hero"><h1>Service areas</h1>${lede('service-areas')}${actions('service-areas', '#main', false, csvs)}</section><section class="docs-grid" aria-label="Service areas">${cards}</section>` + jsonBlock(null, '../organization/page-data.js', csvs), ICON_LAYERS);
 }
 
 function serviceAreaPage(a) {
@@ -626,7 +627,7 @@ const countyEntry = places.find((e) => e.kind === 'county');
 function placesIndex() {
   const groups = PLACE_GROUPS.map(([kind, heading]) => [heading, places.filter((e) => e.kind === kind).sort(byLabel)]).filter(([, members]) => members.length);
   const csvs = [{ id: 'table', label: 'places', rows: [['Name', 'Type', 'Part of'], ...groups.flatMap(([, members]) => members.map((e) => [e.label, placeType(e), (placeParent(e) || {}).label || '']))] }];
-  const body = `<section class="hero"><h1>Places</h1>${lede('places', `./${countyEntry.slug}.html`)}${actions('places', '#main', false, csvs)}</section>` +
+  const body = `<section class="hero"><h1>Places</h1>${lede('places')}${actions('places', '#main', false, csvs)}</section>` +
     groups.map(([heading, members]) => `<h2>${esc(heading)}</h2><section class="docs-grid" aria-label="${esc(heading)}">${members.map((e) => placeCard(e, 'places')).join('')}</section>`).join('') + jsonBlock(null, '../organization/page-data.js', csvs);
   return shell('Places', describe('places'), body);
 }
