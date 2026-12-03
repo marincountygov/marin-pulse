@@ -277,8 +277,8 @@
       "sha256": "eee6d9d56e4480bc96a5b1a6231daa1d800697a4a91bd1e0db0d5fafed6b3a1d"
     },
     "audit-filter-column.py": {
-      "bytes": 10333,
-      "sha256": "a4537da71a460b306614964863812d74ab7722e47e4fe0c8a210d588d21f00ca"
+      "bytes": 10522,
+      "sha256": "4c6c5efb6c57329289570b8a7e42ff361b4ed1ea8a10ab74afbbd1f3642aba45"
     },
     "audit-footer.py": {
       "bytes": 6146,
@@ -302,7 +302,7 @@
     },
     "brand-source.json": {
       "bytes": 11334,
-      "sha256": "8ae256c53ad76ba772e91ee127e2285fe2b8e1ca2817d67d1933f81219cb1e49"
+      "sha256": "003e38f76def34cf26d1353f47176b38809252d57d516670ce54ccadc3372fe1"
     },
     "build-home.py": {
       "bytes": 5012,
@@ -313,8 +313,8 @@
       "sha256": "e0d536d03ec220ee7bf670aafc0d07204411fd587f8f9511afe7115430cf1b62"
     },
     "home.schema.json": {
-      "bytes": 2037,
-      "sha256": "ecb2d16d21dcd813a331dc23b1e77653e38060c3a3a31b079a0446bf12150e81"
+      "bytes": 2772,
+      "sha256": "bec67a72779c68ce3e8eac80f09beb06691d11f387d5f069fa0ca1e014baae8e"
     },
     "icons/lucide/LICENSE": {
       "bytes": 3208,

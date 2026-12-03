@@ -125,11 +125,17 @@ const { ICON_APP, ICON_BUILDING, ICON_LAYERS, ICON_MAP_PIN, ICON_TIMELINE, ICON_
 const iconFor = (o) => (o.organizationClassification === 'serviceArea' ? ICON_LAYERS : ICON_BUILDING);
 const FAVICON = "<link rel=\"icon\" type=\"image/svg+xml\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23000'/%3E%3Cg fill='none' stroke='%23e5b53b' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round' transform='translate(9,9) scale(1.25)'%3E" + ICON_BUILDING.replace(/</g, '%3C').replace(/>/g, '%3E').replace(/"/g, "'") + "%3C/g%3E%3C/svg%3E\">";
 
+// The description of each collection, the same words as its card on the home page (home.json). An index page uses it as its
+// lede and its meta description; `link` makes the word County a link to the County's own page.
+const homeCards = new Map(JSON.parse(fs.readFileSync(path.join(ROOT, 'home.json'), 'utf8')).cards.map((c) => [c.id, c]));
+const describe = (id) => { const c = homeCards.get(id); if (!c) throw new Error(`home.json has no card ${id}`); return c.description; };
+const lede = (id, link) => `<p class="lede">${link ? esc(describe(id)).replace('County', `<a href="${esc(link)}">County</a>`) : esc(describe(id))}</p>`;
+
 // A Dashboard link to a tab says it holds more: "All Programs".
 const allLinks = (html) => html.replace(/(<p class="org-dash__more"><a [^>]*>)/g, '$1All ');
 function shell(title, description, body) {
   // A page is one folder below the app's root: data-app-root points the app name at the home page. The page's own title is its one h1.
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Marin Pulse</title>${FAVICON}<meta name="description" content="${esc(description)}"><link rel="stylesheet" href="styles.css"></head><body data-app-id="marin-pulse" data-app-root="../"><a class="skip-link" href="#main">Skip to main content</a><marin-os-banner></marin-os-banner><marin-app-header app-name="Marin Pulse" app-description="County of Marin organization, places, projects, people and events." title-heading="false"><template data-icon><svg viewBox="0 0 24 24">${ICON_APP}</svg></template></marin-app-header><main id="main" class="page" tabindex="-1">${allLinks(body)}</main><marin-app-footer app-name="Marin Pulse" app-url="../"></marin-app-footer><script src="../vendor/marinos/marinos.js" defer></script></body></html>\n`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Marin Pulse</title>${FAVICON}<meta name="description" content="${esc(description)}"><link rel="stylesheet" href="styles.css"></head><body data-app-id="marin-pulse" data-app-root="../"><a class="skip-link" href="#main">Skip to main content</a><marin-os-banner></marin-os-banner><marin-app-header app-name="Marin Pulse" app-description="Marin County organization, places, projects, people and events" title-heading="false"><template data-icon><svg viewBox="0 0 24 24">${ICON_APP}</svg></template></marin-app-header><main id="main" class="page" tabindex="-1">${allLinks(body)}</main><marin-app-footer app-name="Marin Pulse" app-url="../"></marin-app-footer><script src="../vendor/marinos/marinos.js" defer></script></body></html>\n`;
 }
 
 function card(o) {
@@ -147,9 +153,9 @@ function indexPage() {
     .map((kind) => [kind, listed.filter((o) => o.organizationClassification === kind)])
     .filter(([, members]) => members.length);
   const csvs = [{ id: 'table', label: 'organizations', rows: [['Name', 'Type', 'Part of', 'Website', 'Telephone'], ...groups.flatMap(([, members]) => members.map((o) => { const par = parentOf(o); return [o.name, typeLabel(o), par && par !== county ? par.name : '', o.url || '', o.telephone || '']; }))] }];
-  const body = `<section class="hero"><h1>Organization</h1><p class="lede">Departments, offices, the legislature and other bodies of the <a href="${rel('organization', urlOf(county))}">${esc(county.name)}</a>.</p>${actions('organization', '#main', false, csvs)}</section>` +
+  const body = `<section class="hero"><h1>Organization</h1>${lede('organization', rel('organization', urlOf(county)))}${actions('organization', '#main', false, csvs)}</section>` +
     groups.map(([kind, members]) => `<h2>${esc(groupHeading(kind, members))}</h2><section class="docs-grid" aria-label="${esc(groupHeading(kind, members))}">${members.map(card).join('')}</section>`).join('') + jsonBlock(null, './page-data.js', csvs);
-  return shell('Organization', 'Departments, offices, the legislature and other bodies of the County of Marin.', body);
+  return shell('Organization', describe('organization'), body);
 }
 
 // A phone number is a link a phone can dial. US numbers get +1 and keep their own digits.
@@ -399,8 +405,8 @@ function serviceAreasIndex() {
     return `<article class="app-card app-card--secondary"><span class="app-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON_LAYERS}</svg></span><h2><a href="./${areaSlug(a)}.html">${esc(a.name)}</a></h2><p>${n} ${n === 1 ? 'program' : 'programs'}</p></article>`;
   }).join('');
   const csvs = [{ id: 'table', label: 'service areas', rows: [['Service area', 'Programs'], ...areas.map((a) => [a.name, programsOf(a).length])] }];
-  return shell('Service areas', 'The groups of departments that make up the County of Marin.',
-    `<section class="hero"><h1>Service areas</h1><p class="lede">The groups of departments that make up the <a href="../organization/${page(county)}">${esc(county.name)}</a>, with the programs of each.</p>${actions('service-areas', '#main', false, csvs)}</section><section class="docs-grid" aria-label="Service areas">${cards}</section>` + jsonBlock(null, '../organization/page-data.js', csvs), ICON_LAYERS);
+  return shell('Service areas', describe('service-areas'),
+    `<section class="hero"><h1>Service areas</h1>${lede('service-areas', `../organization/${page(county)}`)}${actions('service-areas', '#main', false, csvs)}</section><section class="docs-grid" aria-label="Service areas">${cards}</section>` + jsonBlock(null, '../organization/page-data.js', csvs), ICON_LAYERS);
 }
 
 function serviceAreaPage(a) {
@@ -616,9 +622,9 @@ const countyEntry = places.find((e) => e.kind === 'county');
 function placesIndex() {
   const groups = PLACE_GROUPS.map(([kind, heading]) => [heading, places.filter((e) => e.kind === kind).sort(byLabel)]).filter(([, members]) => members.length);
   const csvs = [{ id: 'table', label: 'places', rows: [['Name', 'Type', 'Part of'], ...groups.flatMap(([, members]) => members.map((e) => [e.label, placeType(e), (placeParent(e) || {}).label || '']))] }];
-  const body = `<section class="hero"><h1>Places</h1><p class="lede">The ${PLACE_GROUPS.map(([, plural]) => plural.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1')} of <a href="./${countyEntry.slug}.html">${esc(countyEntry.label)}</a>.</p>${actions('places', '#main', false, csvs)}</section>` +
+  const body = `<section class="hero"><h1>Places</h1>${lede('places', `./${countyEntry.slug}.html`)}${actions('places', '#main', false, csvs)}</section>` +
     groups.map(([heading, members]) => `<h2>${esc(heading)}</h2><section class="docs-grid" aria-label="${esc(heading)}">${members.map((e) => placeCard(e, 'places')).join('')}</section>`).join('') + jsonBlock(null, '../organization/page-data.js', csvs);
-  return shell('Places', 'The districts, cities and towns, communities and facilities of Marin County.', body);
+  return shell('Places', describe('places'), body);
 }
 
 function placePage(e) {
@@ -691,9 +697,9 @@ const projectCard = (x, from, tag = 'h2') => `<article class="app-card app-card-
 
 function projectsIndex() {
   const csvs = [{ id: 'table', label: 'projects', rows: [['Name', 'Marin Mentions', 'Marin Links'], ...projects.map((x) => [x.name, x.mentions ? 'Yes' : '', x.links ? x.links.code : ''])] }];
-  const body = `<section class="hero"><h1>Projects</h1><p class="lede">The projects of the County of Marin.</p>${actions('projects', '#main', false, csvs)}</section>` +
+  const body = `<section class="hero"><h1>Projects</h1>${lede('projects')}${actions('projects', '#main', false, csvs)}</section>` +
     `<section class="docs-grid" aria-label="Projects">${projects.map((x) => projectCard(x, 'projects')).join('')}</section>` + jsonBlock(null, '../organization/page-data.js', csvs);
-  return shell('Projects', 'The projects of the County of Marin.', body);
+  return shell('Projects', describe('projects'), body);
 }
 
 function projectPage(x) {
@@ -715,7 +721,7 @@ function projectPage(x) {
     `<section class="section" aria-labelledby="record"><h2 id="record">Record</h2><dl class="details">${row('Project id', `<code>${esc(x.id)}</code>`)}${owner ? row('Owner record id', `<code>${esc(owner['@id'])}</code>`) : ''}</dl></section>` +
     `<section class="section" aria-labelledby="source"><h2 id="source">Source</h2><ul><li><a href="data/projects.json">Projects data (JSON)</a></li></ul></section>` +
     jsonBlock({ about: [x], data: [x] }, '../organization/page-data.js', []) + '</div>' + '</article>';
-  return shell(x.name, `${x.name}, a project of the County of Marin.`, content);
+  return shell(x.name, owner ? `Project run by ${owner.name}` : describe('projects'), content);
 }
 
 // ---- People: a page for each person in marin-data, with their post when they hold one ----
@@ -749,9 +755,9 @@ function peopleIndex() {
   const list = [...people].sort(byName);
   const label = kindLabel('person', true);
   const csvs = [{ id: 'table', label: 'people', rows: [['Name', 'Post'], ...list.map((p) => [p.name, roleLine(p)])] }];
-  const body = `<section class="hero"><h1>${esc(label)}</h1><p class="lede">The people of the County of Marin.</p>${actions('people', '#main', false, csvs)}</section>` +
+  const body = `<section class="hero"><h1>${esc(label)}</h1>${lede('people')}${actions('people', '#main', false, csvs)}</section>` +
     `<section class="docs-grid" aria-label="${esc(label)}">${list.map((p) => personCard(p, 'people', 'h2')).join('')}</section>` + jsonBlock(null, '../organization/page-data.js', csvs);
-  return shell(label, 'The people of the County of Marin.', body);
+  return shell(label, describe('people'), body);
 }
 
 function personPage(p) {
@@ -766,7 +772,7 @@ function personPage(p) {
   }
   const districts = rolesOf(p).map((r) => { const post = r.post && postById.get(r.post['@id']); return post && post.representsJurisdiction && placeById.get(post.representsJurisdiction['@id']); }).filter(Boolean);
   const extraDash = districts.length ? `<section class="org-dash" aria-labelledby="dash-district"><h2 id="dash-district">District</h2>${dashCards(districts.map((d) => ({ name: d.label, e: d })), () => ICON_MAP_PIN, (x) => rel('people', placeUrl(x.e)))}</section>` : '';
-  return shell(p.name, roleLine(p) ? `${p.name}, ${roleLine(p)}.` : `${p.name}, a person of the County of Marin.`, recordPage({ r: p, file: 'people.jsonld', kind: 'person', facts, extraDash }));
+  return shell(p.name, roleLine(p) || 'Person in Marin County', recordPage({ r: p, file: 'people.jsonld', kind: 'person', facts, extraDash }));
 }
 
 // ---- Events: a page for each event in marin-data ----
@@ -775,14 +781,14 @@ function eventsIndex() {
   const list = [...events].sort(byName);
   const label = kindLabel('event', true);
   const csvs = [{ id: 'table', label: 'events', rows: [['Name', 'Also known as'], ...list.map((x) => [x.name, (x.alternateName || []).join('; ')])] }];
-  const body = `<section class="hero"><h1>${esc(label)}</h1><p class="lede">The events of the County of Marin.</p>${actions('events', '#main', false, csvs)}</section>` +
+  const body = `<section class="hero"><h1>${esc(label)}</h1>${lede('events')}${actions('events', '#main', false, csvs)}</section>` +
     `<section class="docs-grid" aria-label="${esc(label)}">${list.map((x) => `<article class="app-card app-card--secondary"><span class="app-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON_CALENDAR}</svg></span><h2><a href="${rel('events', eventUrl(x))}">${esc(x.name)}</a></h2></article>`).join('')}</section>` + jsonBlock(null, '../organization/page-data.js', csvs);
-  return shell(label, 'The events of the County of Marin.', body);
+  return shell(label, describe('events'), body);
 }
 function eventPage(x) {
   const facts = [row('Type', esc(kindLabel('event')))];
   if (x.alternateName && x.alternateName.length) facts.push(row('Also known as', x.alternateName.map(esc).join(', ')));
-  return shell(x.name, `${x.name}, an event in Marin County.`, recordPage({ r: x, file: 'events.jsonld', kind: 'event', facts }));
+  return shell(x.name, 'Event in Marin County', recordPage({ r: x, file: 'events.jsonld', kind: 'event', facts }));
 }
 // The services an organization provides (their provider in marin-data), A to Z.
 const servicesOf = (o) => services.filter((x) => x.provider && x.provider['@id'] === o['@id']).sort(byName);

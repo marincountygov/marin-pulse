@@ -5,7 +5,7 @@
       "id": "organization",
       "label": "Organization",
       "href": "./organization/",
-      "description": "County of Marin departments, offices and other bodies, with their divisions.",
+      "description": "County departments, offices and other bodies",
       "icon": {
         "lucide": "building-2",
         "markup": "<path d=\"M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z\"/><path d=\"M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2\"/><path d=\"M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2\"/><path d=\"M10 6h4\"/><path d=\"M10 10h4\"/><path d=\"M10 14h4\"/><path d=\"M10 18h4\"/>"
@@ -15,7 +15,7 @@
       "id": "places",
       "label": "Places",
       "href": "./places/",
-      "description": "The districts, cities and towns, communities and facilities of the County, with their news and outreach.",
+      "description": "County districts, cities, towns, communities and facilities",
       "icon": {
         "lucide": "map-pin",
         "markup": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>"
@@ -25,7 +25,7 @@
       "id": "service-areas",
       "label": "Service areas",
       "href": "./service-areas/",
-      "description": "The groups of departments that make up the County, with the programs of each.",
+      "description": "County service areas and their programs",
       "icon": {
         "lucide": "layers",
         "markup": "<path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z\"/><path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/><path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/>"
@@ -35,7 +35,7 @@
       "id": "projects",
       "label": "Projects",
       "href": "./projects/",
-      "description": "The projects of the County, with their news and outreach.",
+      "description": "County projects",
       "icon": {
         "lucide": "timeline",
         "markup": "<path d=\"M4 12h.01\"/><path d=\"M4 16h.01\"/><path d=\"M4 20h.01\"/><path d=\"M4 4h.01\"/><path d=\"M4 8h.01\"/><path d=\"M9.414 13.414a2 2 0 0 0 1.414.586H19a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-8.172a2 2 0 0 0-1.414.586L8 12z\"/><path d=\"M9.414 21.414a2 2 0 0 0 1.414.586H19a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-8.172a2 2 0 0 0-1.414.586L8 20z\"/><path d=\"M9.414 5.414A2 2 0 0 0 10.828 6H19a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1h-8.172a2 2 0 0 0-1.414.586L8 4z\"/>"
@@ -45,7 +45,7 @@
       "id": "people",
       "label": "People",
       "href": "./people/",
-      "description": "The people of the County, with their news.",
+      "description": "County officials and staff",
       "icon": {
         "lucide": "users",
         "markup": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>"
@@ -55,7 +55,7 @@
       "id": "events",
       "label": "Events",
       "href": "./events/",
-      "description": "The events of the County, with their news.",
+      "description": "County events",
       "icon": {
         "lucide": "calendar",
         "markup": "<path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/>"
