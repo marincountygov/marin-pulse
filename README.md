@@ -1,10 +1,10 @@
 # Marin Pulse
 
-Marin Pulse brings together what the County of Marin's apps know about the County: its departments and divisions, its districts, cities, communities and facilities, the service areas and programs, projects, people and events, and the news about each. Every page is generated from the County's shared data in [marin-data](https://github.com/marincountygov/marin-data).
+Marin Pulse brings together what the County's apps know about Marin County: departments and divisions, districts, cities, communities and facilities, service areas and programs, projects, people, events and the news about each. Every page is generated from the County's shared data in [marin-data](https://github.com/marincountygov/marin-data).
 
 ## Structure
 
-- `index.html`: the home page, with a search box (`home-search.js`) and a card for each collection. The cards come from `home.json` (their order, titles, descriptions and icons); after changing it run `python3 vendor/marinos/build-home.py .`, never edit the cards in the page. The search reads `data/search-index.json`, a copy from marin-data of every organization, program, place, service, person, project and event; never edit it, run `python3 ../marin-data/scripts/sync_copies.py .`
+- `index.html`: the home page, with a search box (`home-search.js`) and a card for each collection. The cards come from `home.json` (their order, titles, descriptions and icons), and each collection's index page uses its card's description as its lede; after changing it run `python3 vendor/marinos/build-home.py .`, never edit the cards in the page. The search reads `data/search-index.json`, a copy from marin-data of every organization, program, place, service, person, project and event; never edit it, run `python3 ../marin-data/scripts/sync_copies.py .`
 - `organization/`: County departments, divisions and other bodies, one page each, generated from schemaGov JSON-LD, with `data/` (copies from marin-data), `links.json`, and `page-data.js`
 - `service-areas/`: the County's service areas, a page each listing its programs
 - `programs/`: a page for each program. Both are written by `scripts/build-organization.js` from the same data
