@@ -101,13 +101,14 @@ const LEVEL_LABEL = {
   municipal: 'Municipal', submunicipal: 'Submunicipal', specialPurpose: 'Special purpose', indigenous: 'Indigenous',
 };
 const SCHEME_LABEL = {
-  'local:marin-links-agency-id': 'Agency id (Marin Links)',
-  'local:marin-links-agency-code': 'Agency code (Marin Links)',
   'local:marin-mentions-monitor-id': 'Monitor id (Marin Mentions)',
   'local:marin-budget-department-code': 'Department code (Budget)',
   'local:marin-service-area-id': 'Service area id',
   'gs:local': 'Local id',
 };
+// The identifiers on a Data tab. Marin Links is not shown in Pulse, so its ids are left out.
+const idRows = (r) => (r.identifier || []).filter((i) => !/^local:marin-links-/.test(i.propertyID))
+  .map((i) => `<tr><td>${esc(SCHEME_LABEL[i.propertyID] || i.propertyID)}</td><td><code>${esc(i.value)}</code></td><td><code>${esc(i.propertyID)}</code></td></tr>`).join('');
 const typeLabel = (o) => TYPE_LABEL[o.organizationClassification] || o.organizationClassification;
 const PLURAL_LABEL = {
   Government: 'Governments', Legislature: 'Legislatures', Executive: 'Executives', Department: 'Departments',
@@ -131,11 +132,11 @@ const homeCards = new Map(JSON.parse(fs.readFileSync(path.join(ROOT, 'home.json'
 const describe = (id) => { const c = homeCards.get(id); if (!c) throw new Error(`home.json has no card ${id}`); return c.description; };
 const lede = (id, link) => `<p class="lede">${link ? esc(describe(id)).replace('County', `<a href="${esc(link)}">County</a>`) : esc(describe(id))}</p>`;
 
-// A Dashboard link to a tab says it holds more: "All Programs".
-const allLinks = (html) => html.replace(/(<p class="org-dash__more"><a [^>]*>)/g, '$1All ');
+// A link to another app: the shared box with that app's icon, "{subject} on {app name}" (marin-ui, "Link to another app").
+const outLink = (href, icon, text) => `<p><a class="app-out-link" href="${esc(href)}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><span>${esc(text)}</span></a></p>`;
 function shell(title, description, body) {
   // A page is one folder below the app's root: data-app-root points the app name at the home page. The page's own title is its one h1.
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Marin Pulse</title>${FAVICON}<meta name="description" content="${esc(description)}"><link rel="stylesheet" href="styles.css"></head><body data-app-id="marin-pulse" data-app-root="../"><a class="skip-link" href="#main">Skip to main content</a><marin-os-banner></marin-os-banner><marin-app-header app-name="Marin Pulse" app-description="Marin County organization, places, projects, people and events" title-heading="false"><template data-icon><svg viewBox="0 0 24 24">${ICON_APP}</svg></template></marin-app-header><main id="main" class="page" tabindex="-1">${allLinks(body)}</main><marin-app-footer app-name="Marin Pulse" app-url="../"></marin-app-footer><script src="../vendor/marinos/marinos.js" defer></script></body></html>\n`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Marin Pulse</title>${FAVICON}<meta name="description" content="${esc(description)}"><link rel="stylesheet" href="styles.css"></head><body data-app-id="marin-pulse" data-app-root="../"><a class="skip-link" href="#main">Skip to main content</a><marin-os-banner></marin-os-banner><marin-app-header app-name="Marin Pulse" app-description="Marin County organization, places, projects, people and events" title-heading="false"><template data-icon><svg viewBox="0 0 24 24">${ICON_APP}</svg></template></marin-app-header><main id="main" class="page" tabindex="-1">${body}</main><marin-app-footer app-name="Marin Pulse" app-url="../"></marin-app-footer><script src="../vendor/marinos/marinos.js" defer></script></body></html>\n`;
 }
 
 function card(o) {
@@ -200,7 +201,7 @@ function relatedLinks(o, own) {
       const walk = (x) => childrenOf(x).forEach((k) => { const f = (k.identifier || []).find((i) => i.propertyID === scheme); if (f && !values.includes(f.value)) values.push(f.value); walk(k); });
       walk(o);
     }
-    out.push({ app, root, value, values, text: app.linkText ? app.linkText.replace('{name}', o.name) : `${o.name} ${app.appName}`, icon: app.icon, home: { id: app.id, label: app.appName, cfg: app.home, href: hrefFor(app.home) }, stats: app.stats ? { id: app.id + '-stats', label: app.appName + ' stats', cfg: app.stats, href: hrefFor(app.stats) } : null });
+    out.push({ app, root, value, values, text: app.linkText ? app.linkText.replace('{name}', o.name) : `${o.name} on ${app.appName}`, icon: app.icon, home: { id: app.id, label: app.appName, cfg: app.home, href: hrefFor(app.home) }, stats: app.stats ? { cfg: app.stats } : null });
   }
   return out;
 }
@@ -226,23 +227,20 @@ const sourceOf = (r, stats, part) => {
 const dataAttrs = (r, stats, part) => [['data-app-name', r.app.appName], ['data-src', sourceOf(r, stats, part)], ['data-records', part.records || stats.records],
   ['data-match', part.match || stats.match], ['data-value', (part.match || stats.match) ? r.value : null],
   ['data-exclude', part.exclude || stats.exclude], ['data-unique', part.unique || stats.unique], ['data-hidden-path', part.hiddenPath || stats.hiddenPath], ['data-hidden-text', part.hiddenText || stats.hiddenText]];
-// What a tab shows, without its section around it.
+// What one part of an app's tab shows: its records, or its numbers and charts.
 const tabBody = (tab) => {
   const { r } = tab;
-  const appLink = `<p><a href="${esc(tab.href)}">${esc(r.text)}</a></p>`;
   const c = tab.cfg;
-  // An app with no data view yet gets its link as a card, until it has one.
-  if (!c || c.kind === 'link') return `<div class="docs-grid"><article class="app-card"><span class="app-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24">${r.icon}</svg></span><h3><a href="${esc(tab.href)}">${esc(r.text)}</a></h3></article></div>`;
+  if (!c) return '';
   if (c.kind === 'records') {
     const attrs = toAttrs([['data-app-name', r.app.appName], ['data-noun', c.noun], ['data-src', srcOf(r, c.dataBase || r.root, c.src)], ['data-records', c.records],
       ['data-exclude', c.exclude], ['data-unique', c.unique], ['data-empty-text', c.emptyText], ['data-columns', c.columns], ['data-hidden-path', c.hiddenPath], ['data-hidden-text', c.hiddenText],
       ['data-match', c.match], ['data-value', c.match ? r.value : null], ['data-title', c.title], ['data-link', c.link], ['data-link-template', c.linkTemplate && r.root + c.linkTemplate], ['data-meta', c.meta], ['data-badge', c.badge], ['data-text', c.text], ['data-sort', c.sort], ['data-timeframe', c.timeframe],
       ['data-group', c.group], ['data-group-link', c.groupLink && r.root + c.groupLink], ['data-group-date', c.groupDate], ['data-group-noun', c.groupNoun]]);
-    return `<div data-record-list ${attrs}></div>${appLink}`;
+    return `<div data-record-list ${attrs}></div>`;
   }
-  // Stats: the numbers, then the charts, as the app lays them out.
+  // The numbers, then the charts, as the app lays them out.
   const parts = [];
-  if (c.intro) parts.push(`<p>${esc(c.intro)}</p>`);
   if (c.kpis) {
     const k = c.kpis;
     const attrs = toAttrs([...dataAttrs(r, c, k), ['data-compute', k.compute], ['data-fields', k.fields]]);
@@ -253,17 +251,15 @@ const tabBody = (tab) => {
       ['data-date', chart.date], ['data-bucket', chart.bucket], ['data-group', chart.group], ['data-sum', chart.sum], ['data-top', chart.top], ['data-empty-text', c.emptyText]])}></div>`).join('');
     parts.push(`<div class="mm-stats-grid">${cards}</div>`);
   }
-  return parts.join('') + appLink;
+  return parts.join('');
 };
-// One tab per app. An app with Stats has two sub-tabs: Home, then Stats.
+// One tab per app: its numbers and charts, then its latest records, then the link to the app.
 const appTabSections = (related) => related.map((r) => {
   const id = r.home.id;
-  const open = `<section class="section" id="${esc(id)}" data-tab-section="${esc(id)}" aria-labelledby="${esc(id)}-heading" hidden><h2 id="${esc(id)}-heading">${esc(r.home.label)}</h2>`;
-  const views = [r.stats && ['Stats', r.stats]].filter(Boolean);
-  if (!views.length) return `${open}${tabBody({ ...r.home, r })}</section>`;
-  return `${open}<div data-subtabs><nav class="org-subtabs" data-subtabs-nav aria-label="${esc(r.home.label)} sections"><a href="#${esc(id)}">Home</a>${views.map(([label, v]) => `<a href="#${esc(v.id)}">${esc(label)}</a>`).join('')}</nav>` +
-    `<div id="${esc(id)}-home" data-subtab>${tabBody({ ...r.home, r })}</div>` +
-    views.map(([, v]) => `<div id="${esc(v.id)}" data-subtab hidden>${tabBody({ ...v, r })}</div>`).join('') + '</div></section>';
+  const c = r.home.cfg;
+  const latest = c && c.kind === 'records' ? `<h3 id="${esc(id)}-latest">Latest ${esc(c.noun)}</h3>${tabBody({ ...r.home, r })}` : '';
+  return `<section class="section" id="${esc(id)}" data-tab-section="${esc(id)}" aria-labelledby="${esc(id)}-heading" hidden><h2 id="${esc(id)}-heading">${esc(r.home.label)}</h2>` +
+    (r.stats ? tabBody({ ...r.stats, r }) : '') + latest + outLink(r.home.href, r.icon, r.text) + '</section>';
 }).join('');
 
 const more = (id, label) => `<p class="org-dash__more"><a href="#${esc(id)}">${esc(label)}</a></p>`;
@@ -285,9 +281,17 @@ function appDashParts(related) {
     const sc = r.stats && r.stats.cfg;
     const lead = sc && sc.charts && sc.charts.length ? `<div class="mm-stats-grid"><div data-chart ${toAttrs([...dataAttrs(r, sc, sc.charts[0]), ['data-chart-lib', '../vendor/chart.min.js'], ['data-chart-title', sc.charts[0].title], ['data-kind', sc.charts[0].kind],
       ['data-date', sc.charts[0].date], ['data-bucket', sc.charts[0].bucket], ['data-group', sc.charts[0].group], ['data-sum', sc.charts[0].sum], ['data-top', sc.charts[0].top], ['data-hide-empty', '']])}></div></div>` : '';
-    dashParts.push(`<section class="org-dash" aria-labelledby="dash-${esc(id)}"><h2 id="dash-${esc(id)}">${esc(r.home.label)}</h2>${lead}${inner}${r.app && r.app.id === 'mentions' ? `<p class="org-dash__more"><a href="${esc(r.home.href)}">${esc(r.text)}</a></p>` : more(id, r.home.label)}</section>`);
+    dashParts.push(`<section class="org-dash" aria-labelledby="dash-${esc(id)}"><h2 id="dash-${esc(id)}">${esc(r.home.label)}</h2>${lead}${inner}${more(id, r.home.label)}</section>`);
   }
   return dashParts;
+}
+
+// The agency's page in Marin Budget: its own budget code's page, or the nearest body above it that has one.
+const BUDGET_ICON = '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>';
+function budgetLink(o) {
+  let code = null;
+  for (let x = o; x && !code; x = parentOf(x)) code = identOf(x, 'local:marin-budget-department-code');
+  return outLink(code ? `${budget.BUDGET_SITE}budget/accounting/departments/${code}.html` : `${budget.BUDGET_SITE}budget/departments.html`, BUDGET_ICON, `${o.name} on Marin Budget`);
 }
 
 function orgPage(o) {
@@ -316,7 +320,7 @@ function orgPage(o) {
     ? `<section class="section" id="${subId}" data-tab-section="${subId}" aria-labelledby="${subId}-heading" hidden><h2 id="${subId}-heading">${esc(subHeading)}</h2><div class="docs-grid">${kids.map(card).join('')}</div></section>`
     : '';
   const related = relatedLinks(o);
-  const ids = (o.identifier || []).map((i) => `<tr><td>${esc(SCHEME_LABEL[i.propertyID] || i.propertyID)}</td><td><code>${esc(i.value)}</code></td><td><code>${esc(i.propertyID)}</code></td></tr>`).join('');
+  const ids = idRows(o);
   const record = [row('Record id', `<code>${esc(o['@id'])}</code>`), row('Record type', `<code>${esc(o['@type'])}</code>`)];
   if (parent) record.push(row('Parent record id', `<code>${esc(parent['@id'])}</code>`));
   if (area) record.push(row('Area served record id', `<code>${esc(area['@id'])}</code>`));
@@ -341,7 +345,7 @@ function orgPage(o) {
     : '';
   // The budget book's figures for this body, when it has any.
   // The County itself has no tab until the book's countywide tables are read.
-  const budgetTab = o.organizationClassification === 'government' ? '' : budget.organizationBudget(budgetData, o, kids, (c) => rel('organization', urlOf(c)), parent);
+  const budgetTab = o.organizationClassification === 'government' ? '' : budget.organizationBudget(budgetData, o, parent, budgetLink(o));
   // The projects this body runs (their owner in marin-data) and the services it provides.
   const ownProjects = projects.filter((x) => x.owner === o['@id']);
   const projectsTab = ownProjects.length
@@ -375,7 +379,7 @@ function orgPage(o) {
   // A CSV for each table the page holds: its programs, and its budget figures.
   const csvs = [];
   if (ownPrograms.length) csvs.push({ id: 'programs', label: 'programs', rows: [['Program', 'Administered by', 'Description'], ...ownPrograms.map((p) => { const by = byId.get([].concat(p.administeredBy)[0]['@id']); return [p.name, by ? by.name : '', p.description ? cleanText(p.description) : '']; })] });
-  if (budgetTab && o.organizationClassification !== 'government') csvs.push(...budget.organizationCsvs(budgetData, o, kids));
+  if (budgetTab && o.organizationClassification !== 'government') csvs.push(...budget.organizationCsvs(budgetData, o));
   // Copy, Link and Download follow the open tab: they act on it and show only what it has.
   const tabIds = ['about', subTab && subId, ownPrograms.length && 'programs', budgetTab && 'budget', seats.length && 'people', ownProjects.length && 'projects', ownServices.length && 'services', engage.length && 'engage', ...related.map((r) => r.home.id), 'data'].filter(Boolean);
   const jsonTabs = ['about', 'data', subTab && subId, ownPrograms.length && 'programs', budgetTab && 'budget', ownServices.length && 'services'].filter(Boolean);
@@ -667,7 +671,7 @@ function placePage(e) {
   dashParts.push(placeDash('places', 'Places', subPlaces, 'places'), placeDash('facilities', 'Facilities', subFacilities, 'places'));
   if (seats.length) dashParts.push(`<section class="org-dash" aria-labelledby="dash-people"><h2 id="dash-people">People</h2><div class="docs-grid docs-grid--3">${seats.map((x) => { const person = personById.get(x.member['@id']); return `<article class="app-card app-card--secondary"><span class="app-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON_USER}</svg></span><h3>${person ? `<a href="${rel('places', personUrl(person))}">${esc(person.name)}</a>` : esc(x.roleName)}</h3><p>${esc(x.roleName)}</p></article>`; }).join('')}</div>${more('people', 'People')}</section>`);
   const dashboard = `<div id="dashboard" data-tab-section="dashboard" data-no-copy><div class="org-dashboard">${dashParts.join('')}</div></div>`;
-  const ids = (r.identifier || []).map((i) => `<tr><td>${esc(SCHEME_LABEL[i.propertyID] || i.propertyID)}</td><td><code>${esc(i.value)}</code></td><td><code>${esc(i.propertyID)}</code></td></tr>`).join('');
+  const ids = idRows(r);
   const record = [row('Record id', `<code>${esc(r['@id'])}</code>`), row('Record type', `<code>${esc(r['@type'])}</code>`)];
   if (parent) record.push(row('Part of record id', `<code>${esc(parent.rec['@id'])}</code>`));
   const dataFile = e.kind === 'facility' ? 'facilities' : 'jurisdictions';
@@ -696,7 +700,7 @@ const projectUrl = (x) => `projects/${x.id}.html`;
 const projectCard = (x, from, tag = 'h2') => `<article class="app-card app-card--secondary"><span class="app-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON_TIMELINE}</svg></span><${tag}><a href="${rel(from, projectUrl(x))}">${esc(x.name)}</a></${tag}></article>`;
 
 function projectsIndex() {
-  const csvs = [{ id: 'table', label: 'projects', rows: [['Name', 'Marin Mentions', 'Marin Links'], ...projects.map((x) => [x.name, x.mentions ? 'Yes' : '', x.links ? x.links.code : ''])] }];
+  const csvs = [{ id: 'table', label: 'projects', rows: [['Name', 'Run by'], ...projects.map((x) => [x.name, (byId.get(x.owner) || {}).name || ''])] }];
   const body = `<section class="hero"><h1>Projects</h1>${lede('projects')}${actions('projects', '#main', false, csvs)}</section>` +
     `<section class="docs-grid" aria-label="Projects">${projects.map((x) => projectCard(x, 'projects')).join('')}</section>` + jsonBlock(null, '../organization/page-data.js', csvs);
   return shell('Projects', describe('projects'), body);
@@ -708,7 +712,6 @@ function projectPage(x) {
   const owner = x.owner && byId.get(x.owner);
   const facts = [row('Type', esc(kindLabel('project'))), row('Name', esc(x.name))];
   if (owner) facts.push(row('Run by', `<a href="${rel('projects', urlOf(owner))}">${esc(owner.name)}</a>`));
-  if (x.links) facts.push(row('Campaign code (Marin Links)', `<code>${esc(x.links.code)}</code>`));
   const tabNav = `<nav id="app-nav" class="org-tabs" aria-label="Sections"><a href="#dashboard">Dashboard</a><a href="#about">About</a>${engage.length ? '<a href="#engage">Engage</a>' : ''}${related.map((r) => `<a href="#${esc(r.home.id)}">${esc(r.home.label)}</a>`).join('')}<a href="#data">Data</a></nav>`;
   const ownerDash = owner ? `<section class="org-dash" aria-labelledby="dash-owner"><h2 id="dash-owner">Run by</h2>${dashCards([owner], iconFor, (o) => rel('projects', urlOf(o)))}</section>` : '';
   const dashboard = `<div id="dashboard" data-tab-section="dashboard" data-no-copy><div class="org-dashboard">${appDashParts(related).join('')}${engageDash(engage)}${ownerDash}</div></div>`;
@@ -730,10 +733,12 @@ const personUrl = (p) => `people/${recordCode(p)}.html`;
 const byName = (a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
 const rolesOf = (p) => roles.filter((r) => r.member && r.member['@id'] === p['@id']);
 const roleLine = (p) => rolesOf(p).map((r) => r.roleName).join('; ');
+// For now Pulse lists only the people who hold a post (the supervisors).
+const listedPeople = people.filter((p) => rolesOf(p).length);
 const personCard = (p, from, tag) => `<article class="app-card app-card--secondary"><span class="app-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON_USER}</svg></span><${tag}><a href="${rel(from, personUrl(p))}">${esc(p.name)}</a></${tag}>${roleLine(p) ? `<p>${esc(roleLine(p))}</p>` : ''}</article>`;
 // What a person or an event is, beside its monitor in Mentions: its ids, record and source.
 function recordData(r, file, label) {
-  const ids = (r.identifier || []).map((i) => `<tr><td>${esc(SCHEME_LABEL[i.propertyID] || i.propertyID)}</td><td><code>${esc(i.value)}</code></td><td><code>${esc(i.propertyID)}</code></td></tr>`).join('');
+  const ids = idRows(r);
   return '<div id="data" data-tab-section="data" hidden>' +
     `<section class="section" aria-labelledby="identifiers"><h2 id="identifiers">Identifiers</h2><table><thead><tr><th scope="col">Name</th><th scope="col">Value</th><th scope="col">Scheme</th></tr></thead><tbody>${ids}</tbody></table></section>` +
     `<section class="section" aria-labelledby="record"><h2 id="record">Record</h2><dl class="details">${row('Record id', `<code>${esc(r['@id'])}</code>`)}${row('Record type', `<code>${esc(r['@type'])}</code>`)}</dl></section>` +
@@ -752,7 +757,7 @@ function recordPage({ r, file, kind, facts, extraDash = '' }) {
 }
 
 function peopleIndex() {
-  const list = [...people].sort(byName);
+  const list = [...listedPeople].sort(byName);
   const label = kindLabel('person', true);
   const csvs = [{ id: 'table', label: 'people', rows: [['Name', 'Post'], ...list.map((p) => [p.name, roleLine(p)])] }];
   const body = `<section class="hero"><h1>${esc(label)}</h1>${lede('people')}${actions('people', '#main', false, csvs)}</section>` +
@@ -816,7 +821,7 @@ if (places.length) {
 fs.writeFileSync(path.join(PROJECTS, 'index.html'), projectsIndex());
 for (const x of projects) fs.writeFileSync(path.join(PROJECTS, `${x.id}.html`), projectPage(x));
 fs.writeFileSync(path.join(PEOPLE, 'index.html'), peopleIndex());
-for (const p of people) fs.writeFileSync(path.join(ROOT, personUrl(p)), personPage(p));
+for (const p of listedPeople) fs.writeFileSync(path.join(ROOT, personUrl(p)), personPage(p));
 fs.writeFileSync(path.join(EVENTS, 'index.html'), eventsIndex());
 for (const x of events) fs.writeFileSync(path.join(ROOT, eventUrl(x)), eventPage(x));
 const programSlugs = new Set();
@@ -826,7 +831,7 @@ for (const p of programs) {
   programSlugs.add(s);
   fs.writeFileSync(path.join(PROGRAMS, s + '.html'), programPage(p));
 }
-console.log(`Wrote organization/index.html, ${orgs.length - areas.length} organization pages, ${areas.length} service areas, ${programs.length} programs, ${places.length} places, ${projects.length} projects, ${people.length} people and ${events.length} events.`);
+console.log(`Wrote organization/index.html, ${orgs.length - areas.length} organization pages, ${areas.length} service areas, ${programs.length} programs, ${places.length} places, ${projects.length} projects, ${listedPeople.length} people and ${events.length} events.`);
 
 // Every page carries the content and referrer policy from security.json; write it onto the pages just built.
 require('child_process').execFileSync('python3', [require('path').join(__dirname, 'sync-security-meta.py'), '--write'], { stdio: 'inherit' });

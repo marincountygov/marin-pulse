@@ -131,17 +131,21 @@ class PageTests(unittest.TestCase):
                 for needed in ("data-src", "data-title"):
                     self.assertIn(needed + "=", tag, f"{page.name}: record list without {needed}")
 
-    def test_budget_pages_show_the_book_and_its_source(self):
-        # A department's Budget tab, and the Budget section's tables, cite the book's pages and link to it.
-        for rel in ("organization/cda.html",):
-            text = (ROOT / rel).read_text(encoding="utf-8")
-            self.assertIn("budget-table", text, rel)
-            self.assertRegex(text, r"Source</h[23]><ul><li>[^<]*pages? <a href=\"https://assets\.marincounty\.gov/[^\"]+#page=\d+\">", rel)
+    def test_budget_tab_shows_the_latest_year_and_links_to_marin_budget(self):
+        # A department's Budget tab: the latest year's cards, its revenues and expenditures, then a link to Marin Budget.
         cda = (ROOT / "organization/cda.html").read_text(encoding="utf-8")
-        self.assertIn('data-tab-section="budget"', cda)
+        tab = cda[cda.index('data-tab-section="budget"'):]
+        tab = tab[:tab.index("</section>")]
+        self.assertIn('class="mm-stats-kpis"', tab)
+        self.assertIn('<h3 id="budget-by-type">Revenues and expenditures</h3>', tab)
+        self.assertIn("budget-table", tab)
+        self.assertRegex(tab, r'<p><a class="app-out-link" href="https://marincountygov\.github\.io/marin-budget/budget/accounting/departments/\d+\.html"><svg[^>]*>.*?</svg><span>Community Development Agency on Marin Budget</span></a></p>$')
         self.assertIn('<a href="#budget">Budget</a>', cda)
-        # Planned years are not shown.
+        # One year only: no earlier years, no planned years, no description of changes.
+        years = set(re.findall(r"FY \d{4}-\d{2}", tab))
+        self.assertEqual(len(years), 1, years)
         self.assertNotIn("2027-28", cda)
+        self.assertNotIn("budget-changes", cda)
 
     def test_organization_pages_have_dashboard_about_and_actions(self):
         text = (ROOT / "organization/cda.html").read_text(encoding="utf-8")
@@ -153,19 +157,25 @@ class PageTests(unittest.TestCase):
         # Marin Reach is hidden on MarinOS: it has no tab, Dashboard card or link on a page (organization/links.json has no "reach" app).
         self.assertNotIn("marin-reach", text)
         self.assertNotIn("Reach sections", text)
-        # The link under Mentions opens Marin Mentions on the past 60 days, filtered to the organization.
-        self.assertRegex(text, r'href="https://[^"]*marin-mentions/\?time=60d&amp;monitors=[^"]+">[^<]* Mentions</a>')
+        # The Mentions tab is its numbers, then the latest mentions, then a link that opens Marin Mentions on the past 60 days,
+        # filtered to the organization, drawn like the feedback link with the Mentions icon. It has no sub-tabs.
+        tab = text[text.index('data-tab-section="mentions"'):]
+        tab = tab[:tab.index("</section>")]
+        self.assertLess(tab.index("data-key-numbers"), tab.index('<h3 id="mentions-latest">Latest mentions</h3>'))
+        self.assertRegex(tab, r'<p><a class="app-out-link" href="https://[^"]*marin-mentions/\?time=60d&amp;monitors=[^"]+"><svg[^>]*>.*?</svg><span>Community Development Agency on Marin Mentions</span></a></p>$')
+        self.assertNotIn("subtab", text)
+        self.assertNotIn("Marin Links", text)
         self.assertNotIn("Campaigns", labels)
         self.assertNotIn("Overview", labels)
         # The default view is the Dashboard, and it links to the other tabs for more.
         self.assertLess(text.index('data-tab-section="dashboard"'), text.index('data-tab-section="about"'))
         dash = text[text.index('data-tab-section="dashboard"'):text.index('data-tab-section="about"')]
-        self.assertIn('<p class="org-dash__more"><a href="#budget">All Budget</a></p>', dash)
+        self.assertIn('<p class="org-dash__more"><a href="#budget">Budget</a></p>', dash)
         self.assertNotIn("More in", dash)
-        # The Mentions card links out to Marin Mentions (the past 60 days, this organization); the others link to their tab.
-        mentions = re.search(r'id="dash-mentions">.*?</section>', dash, re.S).group(0)
-        self.assertRegex(mentions, r'<p class="org-dash__more"><a href="https://[^"]*marin-mentions/\?time=60d&amp;monitors=[^"]+">[^<]* Mentions</a></p>')
-        self.assertNotIn('href="#mentions"', mentions)
+        # Every Dashboard link opens its tab and reads the tab's name; the tab links out to the app.
+        self.assertIn('<p class="org-dash__more"><a href="#mentions">Mentions</a></p>', dash)
+        self.assertNotRegex(dash, r'class="org-dash__more"><a href="(?!#)')
+        self.assertNotRegex(dash, r'class="org-dash__more"><a [^>]*>All ')
         # Divisions and Programs are tabs only; Mentions follows the Budget.
         self.assertIn('id="dash-divisions"', dash)
         self.assertIn('id="dash-programs"', dash)
@@ -221,17 +231,12 @@ class PageTests(unittest.TestCase):
         specs = {i: json.loads(raw) for i, raw in re.findall(r'<script type="application/json" id="([^"]+-data)">(.*?)</script>', text, re.S)}
         for inline in re.findall(r'data-inline="([^"]+)"', text):
             self.assertIn(inline, specs)
-        table = re.search(r"<caption>Revenues and expenditures by type</caption>.*?</table>", text, re.S).group(0)
-        rows = {}
-        for label, a, b in re.findall(r'<th scope="row">([^<]+)</th><td class="budget-table__num">([^<]+)</td><td class="budget-table__num">([^<]+)</td>', table):
-            rows[label] = (money(a), money(b))
+        table = re.search(r"<caption>Revenues and expenditures, [^<]+</caption>.*?</table>", text, re.S).group(0)
+        rows = dict((label, money(v)) for label, v in re.findall(r'<th scope="row">([^<]+)</th><td class="budget-table__num">([^<]+)</td>', table))
         types = specs["budget-chart-types-data"]
-        for label, a, b in zip(types["labels"], types["series"][0]["values"], types["series"][1]["values"]):
-            self.assertEqual(rows[label], (a, b), label)
-        totals = {s["name"]: s["values"] for s in specs["budget-chart-totals-data"]["series"]}
-        self.assertEqual(totals["Expenditures"], list(rows["Total expenditures"]))
-        self.assertEqual(totals["Revenues"], list(rows["Total revenues"]))
-        self.assertEqual(totals["Net County cost"], list(rows["Net County cost"]))
+        self.assertEqual(len(types["series"]), 1)
+        for label, value in zip(types["labels"], types["series"][0]["values"]):
+            self.assertEqual(rows[label], value, label)
         # Every chart says its result in words, and uses whole dollars.
         for key, spec in specs.items():
             self.assertEqual(spec["format"], "currency", key)
@@ -240,7 +245,7 @@ class PageTests(unittest.TestCase):
 
     def test_csv_downloads_where_the_page_holds_a_table(self):
         # Each CSV item has its rows in the page, a header row first and the same number of cells in every row.
-        for rel, count in (("organization/cda.html", 3), ("organization/hhs.html", 3), ("service-areas/public-safety.html", 2), ("organization/index.html", 1), ("service-areas/index.html", 1),
+        for rel, count in (("organization/cda.html", 2), ("organization/hhs.html", 2), ("service-areas/public-safety.html", 2), ("organization/index.html", 1), ("service-areas/index.html", 1),
                            ("programs/cda-building-and-safety.html", 1)):
             text = (ROOT / rel).read_text(encoding="utf-8")
             # Every table has its own Copy and Download buttons and a CSV read from the table; the page's own CSV items are counted apart.
@@ -264,7 +269,7 @@ class PageTests(unittest.TestCase):
         nav = re.search(r'<nav id="app-nav"[^>]*>(.*?)</nav>', area, re.S).group(1)
         self.assertEqual(re.findall(r">([^<]+)</a>", nav), ["Dashboard", "About", "Programs", "Budget", "Data"])
         self.assertLess(area.index('data-tab-section="dashboard"'), area.index('data-tab-section="about"'))
-        self.assertIn('<a href="#budget">All Budget</a></p>', area[area.index('data-tab-section="dashboard"'):area.index('data-tab-section="about"')])
+        self.assertIn('<a href="#budget">Budget</a></p>', area[area.index('data-tab-section="dashboard"'):area.index('data-tab-section="about"')])
         self.assertIn('data-tab-section="budget"', area)
         # A program card is its title and description only; the figures are on the program's page.
         cards = re.search(r'id="programs".*?id="budget"', area, re.S).group(0)
@@ -289,10 +294,8 @@ class PageTests(unittest.TestCase):
         # The Budget pages are in Marin Budget: the figures on a Budget tab come from marin-data, and its links are absolute.
         site = "https://marincountygov.github.io/marin-budget/"
         sheriff = (ROOT / "organization/sheriff.html").read_text(encoding="utf-8")
-        self.assertIn('id="budget-fy2025-26"', sheriff)
-        self.assertIn("Budget unit 260, by function and activity", sheriff)
-        self.assertIn(f'href="{site}budget/fy2025-26/schedule-8.html"', sheriff)
-        self.assertIn(f'href="{site}budget/data/budget-lines.jsonld"', sheriff)
+        self.assertRegex(sheriff, rf'<a class="app-out-link" href="{re.escape(site)}budget/accounting/departments/\d+\.html">')
+        self.assertNotIn('id="budget-fy2025-26"', sheriff)
         program = (ROOT / "programs/elections-elections.html").read_text(encoding="utf-8")
         self.assertIn(f'<a href="{site}budget/funds/1000-general-fund.html">General Fund</a>', program)
         for page in PAGES:
@@ -320,14 +323,6 @@ class PageTests(unittest.TestCase):
                 names = re.findall(r"<h3><a href=\"[^\"]+\">([^<]+)</a></h3>", grid)
                 self.assertGreater(len(names), 1, rel)
                 self.assertEqual(names, sorted(names, key=natural), rel)
-
-    def test_departments_show_the_books_description_of_budget_changes(self):
-        for rel in ("organization/css.html", "organization/hhs.html", "organization/public-works.html"):
-            text = (ROOT / rel).read_text(encoding="utf-8")
-            section = re.search(r'<h3 id="budget-changes">Description of budget changes</h3>(.*?)<h3', text, re.S)
-            self.assertIsNotNone(section, rel)
-            self.assertGreaterEqual(section.group(1).count("<p>"), 3, rel)
-            self.assertNotIn("2027", section.group(1), rel)
 
     def test_programs_are_listed_a_to_z(self):
         # Programs on a service area page and an organization's Programs tab run A to Z by name.
@@ -484,7 +479,10 @@ class PageTests(unittest.TestCase):
 
     def test_people_have_a_page_each_with_their_mentions(self):
         data = ROOT / "organization" / "data"
-        people = json.loads((data / "people.jsonld").read_text(encoding="utf-8"))["@graph"]
+        posts = {r["member"]["@id"] for r in json.loads((data / "roles.jsonld").read_text(encoding="utf-8"))["@graph"]}
+        # For now only the people who hold a post (the supervisors) are listed.
+        people = [r for r in json.loads((data / "people.jsonld").read_text(encoding="utf-8"))["@graph"] if r["@id"] in posts]
+        self.assertEqual(len(people), 5)
         code = lambda r: next(i["value"] for i in r["identifier"] if i["propertyID"] == "gs:local")
         monitor = lambda r: next(i["value"] for i in r["identifier"] if i["propertyID"] == "local:marin-mentions-monitor-id")
         pages = sorted(p.stem for p in (ROOT / "people").glob("*.html") if p.name != "index.html")

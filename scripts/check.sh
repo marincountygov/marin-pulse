@@ -53,7 +53,6 @@ else
 fi
 if command -v node >/dev/null 2>&1; then
   node --check "$ROOT_DIR/scripts/build-organization.js"
-  node --check "$ROOT_DIR/scripts/budget-2025-org.js"
   node --check "$ROOT_DIR/scripts/clean-text.js"
   node --check "$ROOT_DIR/scripts/budget-data.js"
   node --check "$ROOT_DIR/home-search.js"
