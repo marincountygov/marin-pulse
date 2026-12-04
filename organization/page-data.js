@@ -79,7 +79,7 @@
     return canvas;
   };
   const titleOf = (group) => group.closest(".chart-block")?.querySelector("[data-chart-title]")?.dataset.chartTitle
-    || group.closest(".app-card")?.querySelector("h3")?.textContent.trim() || "Chart";
+    || group.closest(".chart-block")?.querySelector("h3")?.textContent.trim() || "Chart";
   const png = (group) => new Promise((resolve) => {
     const canvas = canvasOf(group);
     const out = document.createElement("canvas");

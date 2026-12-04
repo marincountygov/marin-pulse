@@ -3262,6 +3262,8 @@
       try {
         content = await this.produce(name);
       } catch (error) {
+        // A format that cannot be made yet says what to do ("Select a row first.") through error.marinMessage.
+        if (error?.marinMessage) { this.fail(error.marinMessage); return; }
         console.error(`[Marin App Shell] Copy ${name}:`, error);
         content = null;
       }
@@ -3310,6 +3312,7 @@
         downloadFile({ content, name, type: content instanceof Blob ? content.type || undefined : undefined });
         this.say(ACTION_MESSAGES.downloaded(format));
       } catch (error) {
+        if (error?.marinMessage) { this.fail(error.marinMessage); return; }
         console.error(`[Marin App Shell] Download ${given}:`, error);
         this.fail(ACTION_MESSAGES.downloadFailed(canCopy));
       }
