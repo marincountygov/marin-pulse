@@ -53,6 +53,28 @@ def visible_text(html: str) -> str:
     return "".join(parser.parts)
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def action_groups(text):
+    """The <marin-actions> groups of a page, each as its attributes, with data-csvs and data-tabs read as JSON."""
+    import html as html_lib
+    found = []
+    for attrs in re.findall(r"<marin-actions\b([^>]*)>", text):
+        group = {name: html_lib.unescape(value) for name, value in re.findall(r'([\w-]+)="([^"]*)"', attrs)}
+        group.update({name: True for name in re.findall(r'\s(data-[\w-]+)(?=\s|$)', attrs)})
+        for key in ("data-csvs", "data-tabs"):
+            if key in group:
+                group[key] = json.loads(group[key])
+        found.append(group)
+    return found
+
+
+def page_group(text):
+    return next(g for g in action_groups(text) if g.get("context") == "page")
+
+
+def csv_ids(text):
+    return [c["id"] for g in action_groups(text) for c in g.get("data-csvs", [])]
 PAGES = sorted(p for p in [ROOT / "index.html", *(ROOT / "organization").glob("*.html"), *(ROOT / "service-areas").glob("*.html"), *(ROOT / "programs").glob("*.html"), *(ROOT / "places").glob("*.html"), *(ROOT / "projects").glob("*.html"), *(ROOT / "people").glob("*.html"), *(ROOT / "events").glob("*.html")])
 UPDATED = re.compile(r'<p class="doc-updated">Updated [^<]*</p>')
 
@@ -182,23 +204,21 @@ class PageTests(unittest.TestCase):
         self.assertNotIn('id="dash-links"', dash)
         self.assertIn("data-timeframe=", dash)
         self.assertNotIn('id="dash-about"', dash)
-        # The buttons sit below the tabs and follow the open tab: each item names the tabs it is for.
-        self.assertLess(text.index('<nav id="app-nav"'), text.index('class="doc-actions" data-tabs'))
-        self.assertRegex(text, r'data-download-csv="programs" data-for-tabs="programs"')
-        self.assertRegex(text, r'data-download-csv="budget" data-for-tabs="budget"')
-        self.assertNotIn('data-for-tabs="dashboard', text)
+        # The buttons sit below the tabs and follow the open tab: each CSV names the tab it is for.
+        self.assertLess(text.index('<nav id="app-nav"'), text.index('<marin-actions context="page"'))
+        group = page_group(text)
+        tabs = {c["id"]: c.get("tab") for c in group["data-csvs"]}
+        self.assertEqual((tabs.get("programs"), tabs.get("budget")), ("programs", "budget"))
+        self.assertNotIn("dashboard", group["data-tabs"]["content"] + group["data-tabs"]["json"])
         for tab in ("programs", "budget", "about", "data"):
             self.assertIn(f'id="page-data-{tab}"', text)
         # JSON is offered where the page carries its data.
-        self.assertIn("data-copy-json", text)
-        self.assertIn("data-download-json", text)
-        self.assertNotIn("data-copy-json", (ROOT / "organization/index.html").read_text(encoding="utf-8"))
-        # Copy, Link and Download are on organization, service area and budget pages.
+        self.assertIn("data-json", group)
+        self.assertNotIn("data-json", page_group((ROOT / "organization/index.html").read_text(encoding="utf-8")))
+        # The page group reads the content on organization, service area and budget pages.
         for rel in ("organization/cda.html", "organization/index.html", "service-areas/index.html", "service-areas/public-safety.html"):
-            page = (ROOT / rel).read_text(encoding="utf-8")
-            self.assertIn('data-formats-for="', page, rel)
-            self.assertIn('data-action="share"', page, rel)
-            self.assertIn('data-download-format="markdown"', page, rel)
+            page = page_group((ROOT / rel).read_text(encoding="utf-8"))
+            self.assertTrue(page.get("for"), rel)
 
     def test_engage_tabs_list_campaigns_with_their_questions(self):
         data = json.loads((ROOT / "engage/data/campaigns.json").read_text(encoding="utf-8"))["campaigns"]
@@ -250,19 +270,20 @@ class PageTests(unittest.TestCase):
             text = (ROOT / rel).read_text(encoding="utf-8")
             # Every table has its own Copy and Download buttons and a CSV read from the table; the page's own CSV items are counted apart.
             blocks = re.findall(r'<div class="table-block" id="([^"]+)">', text)
+            tables = {g["for"]: g for g in action_groups(text) if g.get("context") == "table"}
             for block in blocks:
-                self.assertIn(f'data-download-csv="{block}"', text, f"{rel}: {block} has no CSV button")
-                self.assertIn(f'data-formats-for="#{block} .table-scroll"', text, f"{rel}: {block} has no Copy button")
-            ids = [i for i in re.findall(r'data-download-csv="([^"]+)"', text) if i not in blocks]
+                self.assertIn(f"#{block} .table-scroll", tables, f"{rel}: {block} has no buttons")
+                self.assertEqual([c["id"] for c in tables[f"#{block} .table-scroll"]["data-csvs"]], [block], f"{rel}: {block} has no CSV")
+            ids = [i for i in csv_ids(text) if i not in blocks]
             self.assertEqual(len(ids), count, rel)
             for csv_id in ids + blocks:
                 rows = json.loads(re.search(rf'<script type="application/json" id="csv-{csv_id}">(.*?)</script>', text, re.S).group(1))
                 self.assertGreater(len(rows), 1, f"{rel}: {csv_id}")
                 self.assertEqual({len(r) for r in rows}, {len(rows[0])}, f"{rel}: {csv_id} rows differ in width")
         # A program the book has no figures for has no table, so no CSV.
-        self.assertNotIn("data-download-csv", (ROOT / "programs/cda-planning-administration.html").read_text(encoding="utf-8"))
+        self.assertEqual(csv_ids((ROOT / "programs/cda-planning-administration.html").read_text(encoding="utf-8")), [])
         # A page with no table offers no CSV.
-        self.assertNotIn("data-download-csv", (ROOT / "organization/cda-planning.html").read_text(encoding="utf-8"))
+        self.assertEqual(csv_ids((ROOT / "organization/cda-planning.html").read_text(encoding="utf-8")), [])
 
     def test_service_areas_and_programs_have_budgets(self):
         area = (ROOT / "service-areas/community-development-and-public-works.html").read_text(encoding="utf-8")
@@ -352,8 +373,8 @@ class PageTests(unittest.TestCase):
         for d in ("organization", "service-areas", "programs"):
             for page in (ROOT / d).glob("*.html"):
                 text = page.read_text(encoding="utf-8")
-                self.assertIn('class="doc-actions"', text, page.name)
-                self.assertIn('data-action="share"', text, page.name)
+                self.assertEqual(sum(g.get("context") == "page" for g in action_groups(text)), 1, page.name)
+                self.assertNotIn('class="doc-actions"', text, page.name)
 
     def test_a_division_without_figures_shows_no_budget(self):
         # The book budgets departments (and Health and Human Services' divisions); other divisions show no Budget at all.
@@ -436,7 +457,7 @@ class PageTests(unittest.TestCase):
             dash = re.search(r'<section class="org-dash" aria-labelledby="dash-census">(.*?)</section>', html, re.S).group(1)
             self.assertEqual(re.findall(r'<p class="app-help-text">([^<]+)</p>', dash), ["Total population", "Median age", "Average household size"])
             self.assertIn('href="#census"', dash)
-            self.assertIn('data-download-csv="census"', html, f"{page.name}: the Census tab downloads as a CSV")
+            self.assertIn("census", csv_ids(html), f"{page.name}: the Census tab downloads as a CSV")
             # the same as a place's page in Marin Census: a table for each topic, four columns, every measure
             self.assertEqual(census.count("<table>"), 10, f"{page.name} has a table for each topic")
             self.assertEqual(census.count('class="place-topic"'), 10)
