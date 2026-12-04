@@ -2341,6 +2341,7 @@ mark.search-hit {
   .toc,
   .doc-actions,
   marin-actions,
+  marin-sort,
   .action-toolbar,
   .action-copy-box,
   .heading-anchor,
@@ -2712,7 +2713,7 @@ mark.search-hit {
   stroke-linejoin: round;
 }
 
-/* Marin App Shell 2.21.2: component integration only.
+/* Marin App Shell 2.22.0: component integration only.
    General visual rules come from the locked, unmodified Marin UI input. */
 marin-os-banner,
 marin-app-header,
@@ -3398,6 +3399,22 @@ marin-actions:not(:has(> .action-group)) {
   display: none;
 }
 
+/* In a toolbar the row spaces its groups, so a group keeps no margin of its own: with one, the toolbar centered it
+   lower than the Sort and layout groups beside it. */
+.action-toolbar > marin-actions {
+  margin: 0;
+}
+
+/* <marin-sort>: the Sort group of a list's toolbar. Its group sits in the toolbar's row as the first cluster; the words
+   it says on a change are for screen readers only. See "Sort" in docs/components.md. */
+marin-sort {
+  display: contents;
+}
+
+marin-sort[hidden] {
+  display: none;
+}
+
 marin-actions[context="card"] {
   justify-content: flex-end;
   margin: 0.75rem 0 0;
@@ -3414,18 +3431,6 @@ marin-actions:is([context="chart"], [context="image"]) {
 
 marin-actions .menu-toggle .menu-toggle__caret {
   margin-left: 0.125rem;
-}
-
-/* The page and list groups show a word beside each icon on wide screens; narrower, every group is icons only and each
-   button keeps its name (aria-label). */
-.action-button__label {
-  white-space: nowrap;
-}
-
-@media (max-width: 767.98px) {
-  .action-button__label {
-    display: none;
-  }
 }
 
 /* Messages stay until the next action in the group (no timer). A failure is read at once and shows an icon with its
