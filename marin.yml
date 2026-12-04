@@ -10,7 +10,7 @@ project:
   test: false
 
 platform:
-  shell: 2.21.2
+  shell: 2.22.0
   template: manual
 
 deployment:

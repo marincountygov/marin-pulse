@@ -6,8 +6,8 @@
     return;
   }
 
-  const SHELL_VERSION = "2.21.2";
-  const MARIN_UI_VERSION = "1.54.1";
+  const SHELL_VERSION = "2.22.0";
+  const MARIN_UI_VERSION = "1.55.0";
   const MARINOS_URL = "https://marincountygov.github.io/marin-os/";
   const MARINOS_STATUS_URL = `${MARINOS_URL}#status`;
   const CATALOG_URL = `${MARINOS_URL}catalog.json`;
@@ -32,7 +32,7 @@
   const MARINOS_STATUS_LABELS = Object.freeze({ alpha: "Alpha", beta: "Beta", live: "Live" });
 
   // Generated from the hash-locked vendor/icons/lucide/*.svg at build time.
-  const LUCIDE_ICONS = Object.freeze({"arrow-down": "<path d=\"M12 5v14\"/><path d=\"m19 12-7 7-7-7\"/>", "arrow-left": "<path d=\"m12 19-7-7 7-7\"/><path d=\"M19 12H5\"/>", "arrow-right": "<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>", "arrow-up": "<path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/>", "bookmark": "<path d=\"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z\"/>", "calendar-plus": "<path d=\"M16 18h6\"/><path d=\"M16 2v3\"/><path d=\"M19 15v6\"/><path d=\"M21 11.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8.3\"/><path d=\"M3 9h18\"/><path d=\"M8 2v3\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "chevron-down": "<path d=\"m6 9 6 6 6-6\"/>", "chevron-left": "<path d=\"m15 18-6-6 6-6\"/>", "chevron-right": "<path d=\"m9 18 6-6-6-6\"/>", "chevrons-left": "<path d=\"m11 17-5-5 5-5\"/><path d=\"m18 17-5-5 5-5\"/>", "chevrons-right": "<path d=\"m6 17 5-5-5-5\"/><path d=\"m13 17 5-5-5-5\"/>", "circle-alert": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/>", "compass": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z\"/>", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "download": "<path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/>", "ellipsis": "<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>", "external-link": "<path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>", "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "eye-off": "<path d=\"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49\"/><path d=\"M14.084 14.158a3 3 0 0 1-4.242-4.242\"/><path d=\"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143\"/><path d=\"m2 2 20 20\"/>", "file-archive": "<path d=\"M13.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v11.5\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M8 12v-1\"/><path d=\"M8 18v-2\"/><path d=\"M8 7V6\"/><circle cx=\"8\" cy=\"20\" r=\"2\"/>", "file-braces": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1\"/><path d=\"M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1\"/>", "file-code": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 12.5 8 15l2 2.5\"/><path d=\"m14 12.5 2 2.5-2 2.5\"/>", "file-image": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><path d=\"m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22\"/>", "file-spreadsheet": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M8 13h2\"/><path d=\"M14 13h2\"/><path d=\"M8 17h2\"/><path d=\"M14 17h2\"/>", "file-text": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>", "folder-open": "<path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/>", "funnel": "<path d=\"M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z\"/>", "grip-vertical": "<circle cx=\"9\" cy=\"12\" r=\"1\"/><circle cx=\"9\" cy=\"5\" r=\"1\"/><circle cx=\"9\" cy=\"19\" r=\"1\"/><circle cx=\"15\" cy=\"12\" r=\"1\"/><circle cx=\"15\" cy=\"5\" r=\"1\"/><circle cx=\"15\" cy=\"19\" r=\"1\"/>", "image": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"/>", "layout-grid": "<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/>", "link": "<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\"/><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\"/>", "mail": "<path d=\"m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7\"/><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/>", "map-pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>", "maximize": "<path d=\"M8 3H5a2 2 0 0 0-2 2v3\"/><path d=\"M21 8V5a2 2 0 0 0-2-2h-3\"/><path d=\"M3 16v3a2 2 0 0 0 2 2h3\"/><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\"/>", "message-square": "<path d=\"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\"/>", "minimize": "<path d=\"M8 3v3a2 2 0 0 1-2 2H3\"/><path d=\"M21 8h-3a2 2 0 0 1-2-2V3\"/><path d=\"M3 16h3a2 2 0 0 1 2 2v3\"/><path d=\"M16 21v-3a2 2 0 0 1 2-2h3\"/>", "monitor": "<rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\"/><line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\"/><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\"/>", "panel-left-open": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M9 3v18\"/><path d=\"m14 9 3 3-3 3\"/>", "panel-right-open": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M15 3v18\"/><path d=\"m10 15-3-3 3-3\"/>", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>", "phone": "<path d=\"M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384\"/>", "plus": "<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>", "presentation": "<path d=\"M2 3h20\"/><path d=\"M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3\"/><path d=\"m7 21 5-5 5 5\"/>", "printer": "<path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/><path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\"/>", "redo-2": "<path d=\"m15 14 5-5-5-5\"/><path d=\"M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13\"/>", "refresh-cw": "<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>", "rotate-ccw": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>", "rss": "<path d=\"M4 11a9 9 0 0 1 9 9\"/><path d=\"M4 4a16 16 0 0 1 16 16\"/><circle cx=\"5\" cy=\"19\" r=\"1\"/>", "search": "<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>", "settings": "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "share": "<path d=\"M12 2v13\"/><path d=\"m16 6-4-4-4 4\"/><path d=\"M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8\"/>", "share-2": "<circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\"/><line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\"/>", "signpost": "<path d=\"M12 13v8\"/><path d=\"M12 3v3\"/><path d=\"M2.354 10.354a1.207 1.207 0 0 1 0-1.708l2.06-2.06A2 2 0 0 1 5.828 6h12.344a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H5.828a2 2 0 0 1-1.414-.586z\"/>", "smartphone": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\" ry=\"2\"/><path d=\"M12 18h.01\"/>", "sticky-note": "<path d=\"M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z\"/><path d=\"M15 3v5a1 1 0 0 0 1 1h5\"/>", "trash": "<path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M3 6h18\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>", "undo-2": "<path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11\"/>", "upload": "<path d=\"M12 3v12\"/><path d=\"m17 8-5-5-5 5\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/>", "x": "<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>"});
+  const LUCIDE_ICONS = Object.freeze({"arrow-down": "<path d=\"M12 5v14\"/><path d=\"m19 12-7 7-7-7\"/>", "arrow-down-a-z": "<path d=\"m3 16 4 4 4-4\"/><path d=\"M7 20V4\"/><path d=\"M20 8h-5\"/><path d=\"M15 10V6.5a2.5 2.5 0 0 1 5 0V10\"/><path d=\"M15 14h5l-5 6h5\"/>", "arrow-down-wide-narrow": "<path d=\"m3 16 4 4 4-4\"/><path d=\"M7 20V4\"/><path d=\"M11 4h10\"/><path d=\"M11 8h7\"/><path d=\"M11 12h4\"/>", "arrow-down-z-a": "<path d=\"m3 16 4 4 4-4\"/><path d=\"M7 4v16\"/><path d=\"M15 4h5l-5 6h5\"/><path d=\"M15 20v-3.5a2.5 2.5 0 0 1 5 0V20\"/><path d=\"M20 18h-5\"/>", "arrow-left": "<path d=\"m12 19-7-7 7-7\"/><path d=\"M19 12H5\"/>", "arrow-right": "<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>", "arrow-up": "<path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/>", "arrow-up-narrow-wide": "<path d=\"m3 8 4-4 4 4\"/><path d=\"M7 4v16\"/><path d=\"M11 12h4\"/><path d=\"M11 16h7\"/><path d=\"M11 20h10\"/>", "bookmark": "<path d=\"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z\"/>", "calendar-arrow-down": "<path d=\"m15 18 3 3v-6\"/><path d=\"M16 2v3\"/><path d=\"m18 21 3-3\"/><path d=\"M21 12.343V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7.37\"/><path d=\"M3 9h18\"/><path d=\"M8 2v3\"/>", "calendar-arrow-up": "<path d=\"m15 18 3-3 3 3\"/><path d=\"M16 2v3\"/><path d=\"M18 21v-6\"/><path d=\"M21 12.343V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7\"/><path d=\"M3 9h18\"/><path d=\"M8 2v3\"/>", "calendar-plus": "<path d=\"M16 18h6\"/><path d=\"M16 2v3\"/><path d=\"M19 15v6\"/><path d=\"M21 11.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8.3\"/><path d=\"M3 9h18\"/><path d=\"M8 2v3\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "chevron-down": "<path d=\"m6 9 6 6 6-6\"/>", "chevron-left": "<path d=\"m15 18-6-6 6-6\"/>", "chevron-right": "<path d=\"m9 18 6-6-6-6\"/>", "chevrons-left": "<path d=\"m11 17-5-5 5-5\"/><path d=\"m18 17-5-5 5-5\"/>", "chevrons-right": "<path d=\"m6 17 5-5-5-5\"/><path d=\"m13 17 5-5-5-5\"/>", "circle-alert": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/>", "compass": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z\"/>", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "download": "<path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/>", "ellipsis": "<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>", "external-link": "<path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>", "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "eye-off": "<path d=\"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49\"/><path d=\"M14.084 14.158a3 3 0 0 1-4.242-4.242\"/><path d=\"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143\"/><path d=\"m2 2 20 20\"/>", "file-archive": "<path d=\"M13.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v11.5\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M8 12v-1\"/><path d=\"M8 18v-2\"/><path d=\"M8 7V6\"/><circle cx=\"8\" cy=\"20\" r=\"2\"/>", "file-braces": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1\"/><path d=\"M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1\"/>", "file-code": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 12.5 8 15l2 2.5\"/><path d=\"m14 12.5 2 2.5-2 2.5\"/>", "file-image": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><path d=\"m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22\"/>", "file-spreadsheet": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M8 13h2\"/><path d=\"M14 13h2\"/><path d=\"M8 17h2\"/><path d=\"M14 17h2\"/>", "file-text": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>", "folder-open": "<path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/>", "funnel": "<path d=\"M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z\"/>", "grip-vertical": "<circle cx=\"9\" cy=\"12\" r=\"1\"/><circle cx=\"9\" cy=\"5\" r=\"1\"/><circle cx=\"9\" cy=\"19\" r=\"1\"/><circle cx=\"15\" cy=\"12\" r=\"1\"/><circle cx=\"15\" cy=\"5\" r=\"1\"/><circle cx=\"15\" cy=\"19\" r=\"1\"/>", "image": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"/>", "layout-grid": "<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/>", "link": "<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\"/><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\"/>", "list-ordered": "<path d=\"M11 5h10\"/><path d=\"M11 12h10\"/><path d=\"M11 19h10\"/><path d=\"M4 4h1v5\"/><path d=\"M4 9h2\"/><path d=\"M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02\"/>", "mail": "<path d=\"m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7\"/><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/>", "map-pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>", "maximize": "<path d=\"M8 3H5a2 2 0 0 0-2 2v3\"/><path d=\"M21 8V5a2 2 0 0 0-2-2h-3\"/><path d=\"M3 16v3a2 2 0 0 0 2 2h3\"/><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\"/>", "message-square": "<path d=\"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\"/>", "minimize": "<path d=\"M8 3v3a2 2 0 0 1-2 2H3\"/><path d=\"M21 8h-3a2 2 0 0 1-2-2V3\"/><path d=\"M3 16h3a2 2 0 0 1 2 2v3\"/><path d=\"M16 21v-3a2 2 0 0 1 2-2h3\"/>", "monitor": "<rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\"/><line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\"/><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\"/>", "panel-left-open": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M9 3v18\"/><path d=\"m14 9 3 3-3 3\"/>", "panel-right-open": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M15 3v18\"/><path d=\"m10 15-3-3 3-3\"/>", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>", "phone": "<path d=\"M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384\"/>", "plus": "<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>", "presentation": "<path d=\"M2 3h20\"/><path d=\"M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3\"/><path d=\"m7 21 5-5 5 5\"/>", "printer": "<path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/><path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\"/>", "redo-2": "<path d=\"m15 14 5-5-5-5\"/><path d=\"M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13\"/>", "refresh-cw": "<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>", "rotate-ccw": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>", "rss": "<path d=\"M4 11a9 9 0 0 1 9 9\"/><path d=\"M4 4a16 16 0 0 1 16 16\"/><circle cx=\"5\" cy=\"19\" r=\"1\"/>", "search": "<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>", "settings": "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "share": "<path d=\"M12 2v13\"/><path d=\"m16 6-4-4-4 4\"/><path d=\"M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8\"/>", "share-2": "<circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\"/><line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\"/>", "signpost": "<path d=\"M12 13v8\"/><path d=\"M12 3v3\"/><path d=\"M2.354 10.354a1.207 1.207 0 0 1 0-1.708l2.06-2.06A2 2 0 0 1 5.828 6h12.344a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H5.828a2 2 0 0 1-1.414-.586z\"/>", "smartphone": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\" ry=\"2\"/><path d=\"M12 18h.01\"/>", "sticky-note": "<path d=\"M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z\"/><path d=\"M15 3v5a1 1 0 0 0 1 1h5\"/>", "trash": "<path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M3 6h18\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>", "undo-2": "<path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11\"/>", "upload": "<path d=\"M12 3v12\"/><path d=\"m17 8-5-5-5 5\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/>", "x": "<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>"});
   const LUCIDE_ATTRIBUTES = Object.freeze({
     viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
     "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round",
@@ -2178,40 +2178,6 @@
     }));
   }).observe(document.body, { childList: true, subtree: true });
 
-  // Sortable table columns: a <thead> button[data-sort-key="foo"] sorts the
-  // tbody's rows by their data-sort-foo attribute. Rows don't need any JS
-  // registration — this reads whatever data-sort-* attributes are present.
-  document.querySelectorAll("table").forEach((table) => {
-    const sortButtons = table.querySelectorAll("thead button[data-sort-key]");
-    const tbody = table.querySelector(":scope > tbody");
-    if (!sortButtons.length || !tbody) return;
-
-    let activeKey = null;
-    let direction = "ascending";
-
-    function applySort(key) {
-      direction = activeKey === key && direction === "ascending" ? "descending" : "ascending";
-      activeKey = key;
-
-      const rows = Array.from(tbody.children);
-      rows.sort((a, b) => {
-        const valueA = a.getAttribute(`data-sort-${key}`) ?? "";
-        const valueB = b.getAttribute(`data-sort-${key}`) ?? "";
-        const result = valueA.localeCompare(valueB, undefined, { numeric: true, sensitivity: "base" });
-        return direction === "ascending" ? result : -result;
-      });
-      tbody.append(...rows);
-
-      sortButtons.forEach((button) => {
-        button.closest("th")?.setAttribute("aria-sort", button.dataset.sortKey === key ? direction : "none");
-      });
-    }
-
-    sortButtons.forEach((button) => {
-      button.addEventListener("click", () => applySort(button.dataset.sortKey));
-    });
-  });
-
   // ---- Shared copy, download, file reading and text cleaning ----------------------------------
   // Apps call these instead of writing their own, so the same fixes (no page styles in a copied
   // heading, a byte-order mark in a CSV, Windows-1252 files read correctly) reach every app.
@@ -2709,8 +2675,8 @@
   // "Action buttons" in docs/components.md. Every page has a page group: the shell adds one when the app has none.
   const ACTION_ORDER = Object.freeze(["copy", "download", "share", "bookmark", "print", "rss", "expand"]);
   const ACTION_CONTEXTS = Object.freeze({
-    page: { actions: ACTION_ORDER, labeled: true, label: "Page actions", copy: ["text", "html", "markdown"], download: ["text", "html", "markdown"] },
-    results: { actions: ["copy", "download", "share", "bookmark", "rss", "expand"], labeled: true, label: "List actions", copy: ["text", "html", "markdown"], download: ["csv", "json"] },
+    page: { actions: ACTION_ORDER, label: "Page actions", copy: ["text", "html", "markdown"], download: ["text", "html", "markdown"] },
+    results: { actions: ["copy", "download", "share", "bookmark", "rss", "expand"], label: "List actions", copy: ["text", "html", "markdown"], download: ["csv", "json"] },
     card: { actions: ["copy", "share"], label: "Actions", copy: ["text", "html", "markdown"], download: [] },
     table: { actions: ["copy", "download", "expand"], label: "Table actions", copy: ["tsv", "html", "markdown"], download: ["csv", "json"] },
     chart: { actions: ["copy", "download", "expand"], label: "Chart actions", copy: ["image", "text"], download: ["png", "svg", "csv"] },
@@ -2781,7 +2747,6 @@
   function drawExpandButton(button, open) {
     const word = open ? "Exit fullscreen" : "Fullscreen";
     button.replaceChildren(createLucideIcon(open ? "minimize" : "maximize"));
-    if (button.dataset.labeled === "true") button.append(actionLabel(word));
     button.setAttribute("aria-label", word);
     button.title = word;
   }
@@ -2855,13 +2820,6 @@
     else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   });
-
-  function actionLabel(word) {
-    const span = document.createElement("span");
-    span.className = "action-button__label";
-    span.textContent = word;
-    return span;
-  }
 
   // Built-in formats read from the element the group acts on. An app adds or replaces any format with `formats`.
   function tableOf(root) {
@@ -3103,7 +3061,6 @@
         expand: Boolean(expandTarget),
       };
       const actions = ACTION_ORDER.filter((name) => asked.includes(name) && works[name]);
-      const labeled = Boolean(settings.labeled);
       const item = this.item;
       const named = (verb, rest = "") => (item ? `${verb} ${item}${rest}` : `${verb}${rest}`);
       // One format: a plain button named for it ("Copy image", "Download PNG"; on a card "Copy Road maintenance as text").
@@ -3115,7 +3072,7 @@
       group.setAttribute("role", "group");
       group.setAttribute("aria-label", this.option("label") || (item ? `Actions for ${item}` : settings.label));
 
-      const button = (action, word, name, icon) => {
+      const button = (action, name, icon) => {
         const element = document.createElement("button");
         element.type = "button";
         element.className = "action-button";
@@ -3123,15 +3080,14 @@
         element.setAttribute("aria-label", name);
         element.title = name;
         element.append(createLucideIcon(icon));
-        if (labeled) element.append(actionLabel(word));
         element.marinSay = (message) => this.say(message);
         return element;
       };
 
-      const menu = (action, word, name, icon, items) => {
+      const menu = (action, name, icon, items) => {
         const holder = document.createElement("div");
         holder.className = "menu";
-        const toggle = button(action, word, name, icon);
+        const toggle = button(action, name, icon);
         toggle.classList.add("menu-toggle");
         const panelId = `${action}-actions-${++actionCount}`;
         toggle.setAttribute("aria-expanded", "false");
@@ -3160,23 +3116,23 @@
         if (action === "copy") {
           const run = (format) => () => this.copy(format);
           if (copyFormats.length === 1) {
-            const only = button("copy", "Copy", single("Copy", copyFormats[0]), "copy");
+            const only = button("copy", single("Copy", copyFormats[0]), "copy");
             only.dataset.format = copyFormats[0];
             only.addEventListener("click", run(copyFormats[0]));
             group.append(only);
           } else {
-            group.append(menu("copy", "Copy", named("Copy", ", choose a format"), "copy",
+            group.append(menu("copy", named("Copy", ", choose a format"), "copy",
               copyFormats.map((format) => menuItem(this.labelOf(format), run(format), { "data-format": format }))));
           }
         } else if (action === "download") {
           const run = (format) => () => this.download(format, copyFormats.length > 0);
           if (downloadFormats.length === 1) {
-            const only = button("download", "Download", single("Download", downloadFormats[0]), "download");
+            const only = button("download", single("Download", downloadFormats[0]), "download");
             only.dataset.format = downloadFormats[0];
             only.addEventListener("click", run(downloadFormats[0]));
             group.append(only);
           } else {
-            group.append(menu("download", "Download", named("Download", ", choose a format"), "download",
+            group.append(menu("download", named("Download", ", choose a format"), "download",
               downloadFormats.map((format) => menuItem(this.labelOf(format), run(format), { "data-format": format }))));
           }
         } else if (action === "share") {
@@ -3194,13 +3150,13 @@
           if (typeof navigator.share === "function" && window.matchMedia?.("(pointer: coarse)").matches) {
             items.push(menuItem("More ways to share", () => this.nativeShare(), { "data-share": "more" }));
           }
-          group.append(menu("share", "Share", named("Share", ", choose how"), "share-2", items));
+          group.append(menu("share", named("Share", ", choose how"), "share-2", items));
         } else if (action === "bookmark") {
-          const bookmark = button("bookmark", "Bookmark", "Bookmark this page", "bookmark");
+          const bookmark = button("bookmark", "Bookmark this page", "bookmark");
           bookmark.addEventListener("click", () => this.say(bookmarkSteps()));
           group.append(bookmark);
         } else if (action === "print") {
-          const print = button("print", "Print", "Print or save as PDF", "printer");
+          const print = button("print", "Print or save as PDF", "printer");
           print.addEventListener("click", () => {
             this.clearMessages();
             try {
@@ -3222,11 +3178,9 @@
           link.setAttribute("aria-label", "RSS feed (opens in a new tab)");
           link.title = "RSS feed";
           link.append(createLucideIcon("rss"));
-          if (labeled) link.append(actionLabel("RSS"));
           group.append(link);
         } else if (action === "expand") {
-          const expand = button("expand", "Fullscreen", "Fullscreen", "maximize");
-          expand.dataset.labeled = String(labeled);
+          const expand = button("expand", "Fullscreen", "maximize");
           expand.marinExpandTarget = expandTarget;
           expand.addEventListener("click", () => {
             this.clearMessages();
@@ -3355,6 +3309,277 @@
     return element;
   }
   window.marinActions = marinActions;
+
+  // ---- Sort ------------------------------------------------------------------------------------------------------------
+  // <marin-sort> draws the Sort group of a list's toolbar: icon buttons, one pressed. It keeps the choice in the address
+  // (?sort=), says "Sorted by Name, A to Z." to screen readers, sends a `marin-sort` event and, when the list's items carry
+  // the values (data-sort-name, data-sort-value, data-sort-date or data-sort-{key}), sorts them itself. See "Sort" in
+  // docs/components.md.
+  const SORT_CHOICES = Object.freeze({
+    newest: { icon: "calendar-arrow-down", label: () => "Newest first", by: "date", order: -1 },
+    oldest: { icon: "calendar-arrow-up", label: () => "Oldest first", by: "date", order: 1 },
+    high: { icon: "arrow-down-wide-narrow", label: (field) => `${field}, high to low`, by: "value", order: -1 },
+    low: { icon: "arrow-up-narrow-wide", label: (field) => `${field}, low to high`, by: "value", order: 1 },
+    az: { icon: "arrow-down-a-z", label: () => "Name, A to Z", by: "name", order: 1 },
+    za: { icon: "arrow-down-z-a", label: () => "Name, Z to A", by: "name", order: -1 },
+  });
+  // "Sorted by name, A to Z." and "Sorted newest first." The first word goes lower case unless it is an acronym ("CSV").
+  const sortMessage = (label) => {
+    const words = /^[A-Z][a-z]/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label;
+    return /^\S+ first$/.test(words) ? `Sorted ${words}.` : `Sorted by ${words}.`;
+  };
+  const compareSortValues = (a, b) => {
+    const numberA = Number(a);
+    const numberB = Number(b);
+    if (a !== "" && b !== "" && Number.isFinite(numberA) && Number.isFinite(numberB)) return numberA - numberB;
+    return a.localeCompare(b, "en", { numeric: true, sensitivity: "base" });
+  };
+
+  /** Keep `value` as `name` in the address (left out when it is `fallback`), leaving every other parameter and the hash. */
+  function rememberInAddress(name, value, fallback) {
+    const params = new URLSearchParams(location.search);
+    if (!value || value === fallback) params.delete(name);
+    else params.set(name, value);
+    const query = params.toString();
+    history.replaceState(history.state, "", `${location.pathname}${query ? `?${query}` : ""}${location.hash}`);
+  }
+
+  class MarinSort extends HTMLElement {
+    static get observedAttributes() {
+      return ["choices", "for", "field", "label", "default", "param"];
+    }
+
+    constructor() {
+      super();
+      this.marinOptions = {};
+    }
+
+    connectedCallback() {
+      if (!this.dataset.rendered) this.marinValue = this.fromAddress();
+      this.render();
+      if (this.marinValue !== this.defaultKey) this.sortTarget();
+    }
+
+    attributeChangedCallback() {
+      if (this.isConnected && this.dataset.rendered) this.render();
+    }
+
+    option(name, attribute = name) {
+      return this.marinOptions[name] ?? this.getAttribute(attribute);
+    }
+
+    get param() {
+      return this.option("param") || "sort";
+    }
+
+    /** The choices as { key, label, icon, by, order }, in the order given. An app's own: { key, label, icon, by?, order? }. */
+    get choices() {
+      const given = this.option("choices");
+      const list = Array.isArray(given) ? given : String(given || "").split(/\s+/).filter(Boolean);
+      const field = this.option("field") || "Value";
+      return list.map((choice) => {
+        if (choice && typeof choice === "object") {
+          if (!choice.key || !choice.label) { componentWarning(this, "A choice needs a key and a label."); return null; }
+          return { by: choice.key, order: 1, icon: "list-ordered", ...choice };
+        }
+        const preset = SORT_CHOICES[choice];
+        if (!preset) { componentWarning(this, `Unknown sort choice "${choice}".`); return null; }
+        return { key: choice, label: preset.label(field), icon: preset.icon, by: preset.by, order: preset.order };
+      }).filter(Boolean);
+    }
+
+    get defaultKey() {
+      const choices = this.choices;
+      const given = this.option("default");
+      return choices.some((choice) => choice.key === given) ? given : choices[0]?.key || "";
+    }
+
+    fromAddress() {
+      const asked = new URLSearchParams(location.search).get(this.param);
+      return this.choices.some((choice) => choice.key === asked) ? asked : this.defaultKey;
+    }
+
+    /** The pressed choice's key. Setting it presses that choice and keeps it in the address, without a message or event. */
+    get value() {
+      return this.marinValue || this.defaultKey;
+    }
+
+    set value(key) {
+      if (!this.choices.some((choice) => choice.key === key)) return;
+      this.marinValue = key;
+      this.press();
+      rememberInAddress(this.param, key, this.defaultKey);
+      this.sortTarget();
+    }
+
+    labelOf(key = this.value) {
+      return this.choices.find((choice) => choice.key === key)?.label || "";
+    }
+
+    press() {
+      this.querySelectorAll(":scope > .action-group > [data-sort]").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.sort === this.value));
+      });
+    }
+
+    /** Sort the list the group is for, when its items carry the values. Otherwise the app sorts on `marin-sort`. */
+    sortTarget() {
+      const target = this.option("for");
+      let list = null;
+      try { list = target instanceof Element ? target : target ? document.querySelector(target) : null; } catch { componentWarning(this, `"${target}" is not a selector.`); }
+      const choice = this.choices.find((one) => one.key === this.value);
+      if (!list || !choice) return;
+      const items = [...list.children];
+      const attribute = `data-sort-${choice.by}`;
+      if (!items.length || !items.every((item) => item.hasAttribute(attribute))) return;
+      items.sort((a, b) => choice.order * compareSortValues(a.getAttribute(attribute), b.getAttribute(attribute)));
+      list.append(...items);
+    }
+
+    choose(key) {
+      if (key === this.value) return;
+      this.marinValue = key;
+      this.press();
+      rememberInAddress(this.param, key, this.defaultKey);
+      this.sortTarget();
+      const status = this.querySelector(":scope > .sort-status");
+      if (status) status.textContent = sortMessage(this.labelOf(key));
+      this.dispatchEvent(new CustomEvent("marin-sort", { bubbles: true, detail: { key, label: this.labelOf(key) } }));
+    }
+
+    render() {
+      const choices = this.choices;
+      if (!choices.some((choice) => choice.key === this.marinValue)) this.marinValue = this.defaultKey;
+      const group = document.createElement("div");
+      group.className = "action-group";
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-label", this.option("label") || "Sort");
+      choices.forEach((choice) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "action-button";
+        button.dataset.sort = choice.key;
+        button.setAttribute("aria-label", choice.label);
+        button.title = choice.label;
+        button.setAttribute("aria-pressed", String(choice.key === this.value));
+        button.append(createLucideIcon(choice.icon));
+        button.addEventListener("click", () => this.choose(choice.key));
+        group.append(button);
+      });
+      // The list itself shows the new order; the words are for screen readers.
+      const status = document.createElement("p");
+      status.className = "sort-status visually-hidden";
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+      this.replaceChildren(...(choices.length ? [group] : []), status);
+      this.dataset.rendered = "true";
+    }
+  }
+
+  if (!customElements.get("marin-sort")) customElements.define("marin-sort", MarinSort);
+  componentDefinitions.push(["marin-sort", MarinSort]);
+
+  /** Draw or update a Sort group from script. `container` is a <marin-sort> to update, or the element to add one to.
+   * Options: choices (keys of the shell's set, or { key, label, icon, by, order } for an app's own), for, field, label,
+   * default, param. */
+  function marinSort(container, options = {}) {
+    const element = container instanceof MarinSort ? container : document.createElement("marin-sort");
+    element.marinOptions = { ...element.marinOptions, ...options };
+    if (element === container) {
+      if (!element.choices.some((choice) => choice.key === element.marinValue) || options.choices) element.marinValue = element.fromAddress();
+      element.render();
+      if (element.marinValue !== element.defaultKey) element.sortTarget();
+    } else container.append(element);
+    return element;
+  }
+  window.marinSort = marinSort;
+
+  // Sortable table columns: a <thead> button.sort-button[data-sort-key="foo"] sorts the tbody's rows by their
+  // data-sort-foo attribute. The first press sorts A to Z (low to high, oldest first), the next the other way. The
+  // header's aria-sort follows, screen readers hear "Sorted by name, A to Z.", the table sends `marin-sort`
+  // ({ key, direction }), and on a page with one sortable table and no <marin-sort> the address keeps it (?sort=name-desc).
+  // A table whose rows carry no values (an app that draws them from its data) is sorted by the app on `marin-sort`.
+  function tableSortWords(button, values, ascending) {
+    const filled = values.filter((value) => value !== "");
+    const type = button?.dataset.sortType
+      || (filled.length && filled.every((value) => /^\d{4}-\d{2}(-\d{2})?/.test(value)) ? "date"
+        : filled.length && filled.every((value) => Number.isFinite(Number(value))) ? "number" : "text");
+    if (type === "date") return ascending ? "oldest first" : "newest first";
+    if (type === "number") return ascending ? "low to high" : "high to low";
+    return ascending ? "A to Z" : "Z to A";
+  }
+
+  const tableSortButtons = (table) => [...table.querySelectorAll("thead button[data-sort-key]")];
+  // The address keeps a table's column only for the one sortable table of a page with no <marin-sort>, so two never share ?sort=.
+  const soleSortableTable = (table) => tableSortButtons(table).length > 0 && !document.querySelector("marin-sort")
+    && [...document.querySelectorAll("table")].filter((one) => tableSortButtons(one).length).length === 1;
+
+  function sortTableRows(table, announce) {
+    const state = table.marinSortState;
+    const buttons = tableSortButtons(table);
+    const tbody = table.querySelector(":scope > tbody");
+    buttons.forEach((button) => button.closest("th")?.setAttribute("aria-sort", button.dataset.sortKey === state.key ? state.direction : "none"));
+    const rows = tbody ? [...tbody.children] : [];
+    const attribute = `data-sort-${state.key}`;
+    const values = rows.length && rows.every((row) => row.hasAttribute(attribute)) ? rows.map((row) => row.getAttribute(attribute)) : null;
+    if (values) {
+      rows.sort((a, b) => {
+        const result = compareSortValues(a.getAttribute(attribute), b.getAttribute(attribute));
+        return state.direction === "ascending" ? result : -result;
+      });
+      tbody.append(...rows);
+    }
+    if (soleSortableTable(table)) rememberInAddress("sort", state.direction === "descending" ? `${state.key}-desc` : state.key, "");
+    // The event goes out on load too (an order from the address), so a table that sorts its own data can follow it.
+    table.dispatchEvent(new CustomEvent("marin-sort", { bubbles: true, detail: { key: state.key, direction: state.direction } }));
+    if (!announce) return;
+    const button = buttons.find((one) => one.dataset.sortKey === state.key);
+    let line = table.marinSortStatus;
+    if (!line?.isConnected) {
+      line = document.createElement("p");
+      line.className = "sort-status visually-hidden";
+      line.setAttribute("role", "status");
+      line.setAttribute("aria-live", "polite");
+      (table.closest(".table-scroll") || table).after(line);
+      table.marinSortStatus = line;
+    }
+    line.textContent = sortMessage(`${(button?.textContent || state.key).trim()}, ${tableSortWords(button, values || [], state.direction === "ascending")}`);
+  }
+
+  /** Wire a table's sort headers (the shell does every table on the page when it loads; call this for one drawn later, or
+   * after drawing its header again: it keeps the column and the direction). `{ reset: true }` forgets them, for a table
+   * drawn again with other data. A table that sorts its own data listens for `marin-sort` before calling this. */
+  function marinSortTable(table, options = {}) {
+    const buttons = tableSortButtons(table);
+    if (!buttons.length) return;
+    if (options.reset && table.marinSortState?.key) {
+      Object.assign(table.marinSortState, { key: null, direction: "ascending" });
+      if (soleSortableTable(table)) rememberInAddress("sort", "", "");
+      buttons.forEach((button) => button.closest("th")?.setAttribute("aria-sort", "none"));
+    }
+    const first = !table.marinSortState;
+    const state = table.marinSortState || (table.marinSortState = { key: null, direction: "ascending" });
+    if (first) {
+      const marked = buttons.find((button) => /^(ascending|descending)$/.test(button.closest("th")?.getAttribute("aria-sort") || ""));
+      if (marked) Object.assign(state, { key: marked.dataset.sortKey, direction: marked.closest("th").getAttribute("aria-sort") });
+      const asked = soleSortableTable(table) ? new URLSearchParams(location.search).get("sort") || "" : "";
+      const key = asked.replace(/-desc$/, "");
+      if (buttons.some((button) => button.dataset.sortKey === key)) {
+        Object.assign(state, { key, direction: asked.endsWith("-desc") ? "descending" : "ascending" });
+        sortTableRows(table, false);
+      }
+      table.addEventListener("click", (event) => {
+        const button = event.target.closest("thead button[data-sort-key]");
+        if (!button || !table.contains(button)) return;
+        const pressed = button.dataset.sortKey;
+        Object.assign(state, { direction: state.key === pressed && state.direction === "ascending" ? "descending" : "ascending", key: pressed });
+        sortTableRows(table, true);
+      });
+    }
+    if (state.key) tableSortButtons(table).forEach((button) => button.closest("th")?.setAttribute("aria-sort", button.dataset.sortKey === state.key ? state.direction : "none"));
+  }
+  window.marinSortTable = marinSortTable;
+  document.querySelectorAll("table").forEach(marinSortTable);
 
   // Every page has actions. A page whose app placed no page group (and has none of the older hand-built ones) gets one
   // below its H1 with Share, Bookmark and Print. An app that draws its page group with script marks <main

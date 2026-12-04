@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""List action buttons in an app that are not drawn by the shell's <marin-actions> component.
+"""List action and sort buttons in an app that are not drawn by the shell's <marin-actions> and <marin-sort> components.
 
     python3 vendor/marinos/audit-actions.py .            # report
     python3 vendor/marinos/audit-actions.py . --fail     # exit 1 when anything is listed
@@ -19,6 +19,8 @@ every page has a page group below its H1. This lists:
 - an RSS link that greys out (`aria-disabled`) instead of being left out
 - a message the shell writes for these actions ("Link copied", "Couldn't copy", "CSV file downloaded") written by the app
 - a `<marin-actions>` with an unknown context or action
+- Sort written by hand (App Shell 2.22.0): a Sort group (`aria-label="Sort…"`; use `<marin-sort>`), app code that sets
+  `aria-sort` (the shell's `marinSortTable` sorts table headers), and an inline Lucide sort icon
 
 A line that has to keep one of these ends with `audit-actions: allow`. Rules: "Action buttons" in docs/components.md.
 """
@@ -49,6 +51,10 @@ HAND_BUILT = [
     (re.compile(r"""action-group--spaced"""), "action-group--spaced (every action group is spaced now; remove the class)"),
     (re.compile(r"""AddFavorite|sidebar\.addPanel"""), "a bookmark the browser will not allow (use Bookmark in <marin-actions>)"),
     (re.compile(r"""localStorage[^\n]*bookmark|bookmark[^\n]*localStorage""", re.I), "the app's own bookmark storage (Bookmark uses the browser's bookmarks)"),
+    (re.compile(r"""aria-label\s*=\s*\\?["']Sort\b|["']aria-label["']\s*,\s*["']Sort\b"""), "a Sort group written by hand (use <marin-sort>)"),
+    (re.compile(r"""setAttribute\(\s*["']aria-sort["']|\.ariaSort\s*="""), "app code sets aria-sort (the shell's marinSortTable sorts table headers; sort rows on its marin-sort event)"),
+    (re.compile(r"""d\s*=\s*\\?["'](?:m3 16 4 4 4-4|m3 8 4-4 4 4|m14 18 4 4 4-4|m14 18 4-4 4 4|m15 18 3 3v-6|m15 18 3-3 3 3)"""),
+     "an inline sort icon (use <marin-sort>, which draws the Lucide sort icons)"),
 ]
 MESSAGE = re.compile(r"""["'`](Link copied\.?|Copied [^"'`]{0,40}|[^"'`]{0,30}\bcopied\.|Couldn'?t copy[^"'`]*|Could not copy[^"'`]*|[A-Z][A-Za-z]* file downloaded\.?)["'`]""")
 RSS_TAG = re.compile(r"<a\b[^>]*>", re.S)

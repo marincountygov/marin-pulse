@@ -1,16 +1,31 @@
 {
   "schema": 1,
-  "marinUiVersion": "1.54.1",
+  "marinUiVersion": "1.55.0",
   "upstream": "https://github.com/marincountygov/marin-ui",
   "provenance": {
     "source": "Explicitly imported local marin-ui checkout",
-    "gitCommit": "39b3e390d72fd435e2bd8f672ac13e096a7c8365"
+    "gitCommit": "f97424b24567ad610b06af55e1fe52b6187cfa26"
   },
   "files": {
     "vendor/icons/lucide/LICENSE": {
       "source": "vendor/icons/lucide/LICENSE",
       "bytes": 3208,
       "sha256": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57"
+    },
+    "vendor/icons/lucide/arrow-down-a-z.svg": {
+      "source": "vendor/icons/lucide/arrow-down-a-z.svg",
+      "bytes": 299,
+      "sha256": "7611b594dc7486141c2fa199d3c2e89e8b17bde5a0eeba431bba424771383e1c"
+    },
+    "vendor/icons/lucide/arrow-down-wide-narrow.svg": {
+      "source": "vendor/icons/lucide/arrow-down-wide-narrow.svg",
+      "bytes": 268,
+      "sha256": "c05ae2a208bcdd7350f0cccda83289757189451c8fc83f2e4c426d6fe64a7a68"
+    },
+    "vendor/icons/lucide/arrow-down-z-a.svg": {
+      "source": "vendor/icons/lucide/arrow-down-z-a.svg",
+      "bytes": 300,
+      "sha256": "64cbfa134613bc42c1272e38ec821b9b3c97d8d22913049eba66a963caf8b833"
     },
     "vendor/icons/lucide/arrow-down.svg": {
       "source": "vendor/icons/lucide/arrow-down.svg",
@@ -27,6 +42,11 @@
       "bytes": 210,
       "sha256": "cea0fdfd96475b27b50279da02e887bdf95f17354f41944cc567f61eb4815060"
     },
+    "vendor/icons/lucide/arrow-up-narrow-wide.svg": {
+      "source": "vendor/icons/lucide/arrow-up-narrow-wide.svg",
+      "bytes": 269,
+      "sha256": "8fcb8ccaec018cfd67a494ee69d6c980ffc939e66309772e8badf0d32b3832f0"
+    },
     "vendor/icons/lucide/arrow-up.svg": {
       "source": "vendor/icons/lucide/arrow-up.svg",
       "bytes": 210,
@@ -36,6 +56,16 @@
       "source": "vendor/icons/lucide/bookmark.svg",
       "bytes": 295,
       "sha256": "fb48165a63f8a98677503faedd5fa04fc5d4c6e36e46b8a2c1e92d4802610931"
+    },
+    "vendor/icons/lucide/calendar-arrow-down.svg": {
+      "source": "vendor/icons/lucide/calendar-arrow-down.svg",
+      "bytes": 344,
+      "sha256": "49205f72808a2ed621ef59278d3e422e0b04f6e61f8270d97902db4dd9a5955b"
+    },
+    "vendor/icons/lucide/calendar-arrow-up.svg": {
+      "source": "vendor/icons/lucide/calendar-arrow-up.svg",
+      "bytes": 341,
+      "sha256": "1bf423184e72f16ee33f46c47a412380f71e216aaa081243ae87c44b22e5b07c"
     },
     "vendor/icons/lucide/calendar-plus.svg": {
       "source": "vendor/icons/lucide/calendar-plus.svg",
@@ -176,6 +206,11 @@
       "source": "vendor/icons/lucide/link.svg",
       "bytes": 308,
       "sha256": "360530d4c9102572268c30bc47a0f04f4d5b771447e5c80d46c2f5bae87e25c9"
+    },
+    "vendor/icons/lucide/list-ordered.svg": {
+      "source": "vendor/icons/lucide/list-ordered.svg",
+      "bytes": 333,
+      "sha256": "08990c3f31e3077b983ff108adfa62c7bafe754912a4ecda3f98d8f8b025ef26"
     },
     "vendor/icons/lucide/mail.svg": {
       "source": "vendor/icons/lucide/mail.svg",
@@ -319,8 +354,8 @@
     },
     "vendor/marin-ui/app-brand.css": {
       "source": "shared/app-brand.css",
-      "bytes": 60103,
-      "sha256": "dbdc890e6c901befbfe83dc58b81f05fb70ff10f679f6e8008c71595afb8707c"
+      "bytes": 60117,
+      "sha256": "97cdc1e92aa92c87992d6f487e78a65da7f0f08c71ccea3cec2641200d65e6f1"
     },
     "vendor/marin-ui/filter-panel.schema.json": {
       "source": "schemas/filter-panel.schema.json",
