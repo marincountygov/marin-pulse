@@ -1,38 +1,25 @@
-// Copy, Link and Download for the content of a page. The shell wires Text, HTML and Markdown (marin-app-shell
-// docs/components.md, "Copy and Download"); organization/page-data.js wires JSON and CSV, and, on a page with tabs,
-// points the buttons at the tab that is open and shows only what that tab has.
+// The action buttons of a page, a table and a chart: the shell's <marin-actions> (App Shell 2.21.0; marin-app-shell
+// docs/components.md, "Action buttons"). The shell draws them, does Text, HTML and Markdown, Share, Bookmark and Print, and
+// says what happened; organization/page-data.js adds the JSON and the CSVs from what this writes on the group, and, on a
+// page with tabs, points it at the tab that is open and offers only what that tab has.
 
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const CARET = '<svg class="menu-toggle__caret" aria-hidden="true" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>';
-const FORMATS = [['text', 'Text'], ['html', 'HTML'], ['markdown', 'Markdown']];
+const data = (value) => esc(JSON.stringify(value));
 
-// `scope` is the selector of the content (null when the page builds its own strings and calls marinFormatMenus) the buttons copy and download; on a page with tabs it is replaced by the open tab.
-// `json` is whether the page carries its data as JSON-LD; `csvs` is [{ id, label, tab }], one for each table.
-// `tabs` is { content: [tabs with text to copy], json: [tabs with JSON] }. Without it every button is always shown.
-const actions = (fileName, scope = 'article.content', json = false, csvs = [], tabs = null, link = true) => {
-  const panel = (kind) => (link ? `${kind}-panel` : `${kind}-panel-${fileName}`);
-  const only = (names) => (tabs ? ` data-for-tabs="${esc(names.join(' '))}"` : '');
-  const menu = (kind, title, extra = '') => `<div class="menu"${only(tabs ? tabs.content : [])}><button type="button" class="action-button menu-toggle" data-icon="${kind}" aria-expanded="false" aria-controls="${panel(kind)}" aria-label="${title}, choose a format" title="${title}">${CARET}</button>` +
-    `<div id="${panel(kind)}" class="menu-panel" hidden>${FORMATS.map(([f, label]) => `<button type="button" data-button-kind="menu-item" data-${kind}-format="${f}">${label}</button>`).join('')}` +
-    `${json ? `<button type="button" data-button-kind="menu-item" data-${kind}-json${only(tabs ? tabs.json : [])}>JSON</button>` : ''}${extra}</div></div>`;
-  const csvItems = csvs.map((c) => `<button type="button" data-button-kind="menu-item" data-download-csv="${esc(c.id)}"${c.file ? ` data-file-name="${esc(c.file)}"` : ''}${only([c.tab || ''])}>${csvs.length === 1 ? 'CSV' : esc('CSV, ' + c.label)}</button>`).join('');
-  return `<div class="doc-actions"${tabs ? ' data-tabs' : ''} ${scope ? ` data-formats-for="${esc(scope)}"` : ''} data-file-name="${esc(fileName)}">${menu('copy', 'Copy')}` +
-    `${link ? '<button type="button" class="action-button" data-action="share" data-icon="link" aria-label="Copy link" title="Copy link"></button>' : ''}${menu('download', 'Download', csvItems)}` +
-    `<span class="doc-action-status" role="status" aria-live="polite"></span></div>`;
-};
+// `scope` is the selector of the content Copy and Download read; on a page with tabs it is replaced by the open tab.
+// `json` is whether the page carries its data as JSON-LD; `csvs` is [{ id, label, tab, file }], one for each table.
+// `tabs` is { content: [tabs with text to copy], json: [tabs with JSON] }. Without it every format is always offered.
+// `page` is false for a table's own group (Copy, Download, Expand).
+const actions = (fileName, scope = 'article.content', json = false, csvs = [], tabs = null, page = true) =>
+  `<marin-actions context="${page ? 'page' : 'table'}"${scope ? ` for="${esc(scope)}"` : ''} file-name="${esc(fileName)}" data-page-formats` +
+  `${page ? '' : ' expand'}${json ? ' data-json' : ''}${csvs.length ? ` data-csvs="${data(csvs.map(({ id, label, tab, file }) => ({ id, label, tab, file })))}"` : ''}${tabs ? ` data-tabs="${data(tabs)}"` : ''}></marin-actions>`;
 
-// A chart's own bar, shown like a table's: Copy and Download menus above it. Copy as an image or as text; Download as a PNG.
-// organization/page-data.js does the copying and saving from the chart in the same .chart-block.
-const chartActions = (id) => {
-  const item = (attribute, label) => `<button type="button" data-button-kind="menu-item" ${attribute}>${label}</button>`;
-  const menu = (kind, title, items) => `<div class="menu"><button type="button" class="action-button menu-toggle" data-icon="${kind}" aria-expanded="false" aria-controls="${kind}-panel-${esc(id)}" aria-label="${title}, choose a format" title="${title}">${CARET}</button>` +
-    `<div id="${kind}-panel-${esc(id)}" class="menu-panel" hidden>${items}</div></div>`;
-  return `<div class="doc-actions chart-actions">${menu('copy', 'Copy', item('data-chart-copy="image"', 'Image') + item('data-chart-copy="text"', 'Text'))}` +
-    `${menu('download', 'Download', item('data-chart-png', 'PNG'))}<span class="doc-action-status" role="status" aria-live="polite"></span></div>`;
-};
+// A chart's own group, at the top of its block: Copy as an image or as text, Download as a PNG, and Expand. organization/page-data.js
+// makes them from the chart in the same .chart-block.
+const chartActions = (id) => `<marin-actions context="chart" for=".chart-block" copy="image text" download="png" expand=".chart-block" data-chart-actions="${esc(id)}"></marin-actions>`;
 
 // The page's data for the buttons: JSON-LD (the JSON items) and its tables as rows (the CSV items).
 //   graph   an array (one JSON for the page), an object { tab: array } (one for each tab), or null (tables only).

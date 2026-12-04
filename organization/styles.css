@@ -15,9 +15,13 @@
   text-decoration: none;
 }
 
-.org-tabs a[aria-current="page"],
-.org-tabs a:hover {
-  background: color-mix(in srgb, var(--app-accent) 14%, transparent);
+.org-tabs a[aria-current="page"] {
+  background: var(--app-tint);
+  color: var(--app-accent-on-tint);
+}
+
+.org-tabs a:not([aria-current="page"]):hover {
+  background: var(--app-tint-soft);
   color: var(--app-accent-on-tint);
 }
 
@@ -176,11 +180,6 @@
   min-width: 7rem;
 }
 
-/* A button or menu a tab does not have is left out. */
-.doc-actions [hidden] {
-  display: none;
-}
-
 /* Insights: choose the data, ask a question, copy the prompt. */
 .insights__include {
   display: flex;
@@ -224,9 +223,8 @@
   margin: 1rem 0;
 }
 
-.table-block > .doc-actions {
+.table-block > marin-actions {
   margin: 0 0 0.5rem;
-  justify-content: flex-start;
 }
 
 /* A chart has its own Copy and Download buttons above it, left, as a table does. */
@@ -234,9 +232,8 @@
   margin: 1rem 0;
 }
 
-.chart-block > .doc-actions {
+.chart-block > marin-actions {
   margin: 0 0 0.5rem;
-  justify-content: flex-start;
 }
 
 /* A heading line and a total line inside a budget schedule table. */
