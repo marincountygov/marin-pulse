@@ -75,7 +75,7 @@ def page_group(text):
 
 def csv_ids(text):
     return [c["id"] for g in action_groups(text) for c in g.get("data-csvs", [])]
-PAGES = sorted(p for p in [ROOT / "index.html", *(ROOT / "organization").glob("*.html"), *(ROOT / "service-areas").glob("*.html"), *(ROOT / "programs").glob("*.html"), *(ROOT / "places").glob("*.html"), *(ROOT / "projects").glob("*.html"), *(ROOT / "people").glob("*.html"), *(ROOT / "events").glob("*.html")])
+PAGES = sorted(p for p in [ROOT / "index.html", ROOT / "search.html", *(ROOT / "organization").glob("*.html"), *(ROOT / "service-areas").glob("*.html"), *(ROOT / "programs").glob("*.html"), *(ROOT / "places").glob("*.html"), *(ROOT / "projects").glob("*.html"), *(ROOT / "people").glob("*.html"), *(ROOT / "events").glob("*.html")])
 UPDATED = re.compile(r'<p class="doc-updated">Updated [^<]*</p>')
 
 
@@ -95,8 +95,8 @@ class PageTests(unittest.TestCase):
         bad = []
         for p in PAGES:
             text = p.read_text(encoding="utf-8")
-            nested = p.parent != ROOT
-            footer = '<marin-app-footer app-name="Marin Pulse"' + (' app-url="../"' if nested else "") + "></marin-app-footer>"
+            home = "" if p == ROOT / "index.html" else ' app-url="./"' if p.parent == ROOT else ' app-url="../"'
+            footer = f'<marin-app-footer app-name="Marin Pulse"{home}></marin-app-footer>'
             if text.count("<marin-app-footer") != 1 or footer not in text or "site-footer" in text or "app-feedback" in text:
                 bad.append(str(p.relative_to(ROOT)))
         self.assertEqual(bad, [], f"Fix the generator (scripts/build-organization.js), then rebuild: {bad[:5]}")
@@ -513,6 +513,11 @@ class PageTests(unittest.TestCase):
             for lede in re.findall(r'<p class="lede">(.*?)</p>', page.read_text(encoding="utf-8"), re.S):
                 self.assertNotIn("<a ", lede, page.name)
         self.assertIn('<p class="lede">County departments, offices and other bodies</p>', (ROOT / "organization/index.html").read_text(encoding="utf-8"))
+
+    def test_every_search_result_opens_a_page_that_exists(self):
+        entries = json.loads((ROOT / "data/search-index.json").read_text(encoding="utf-8"))["entries"]
+        missing = [e["h"] for e in entries if not e["h"].startswith("https://") and not (ROOT / e["h"].split("#")[0]).is_file()]
+        self.assertEqual(missing, [], "Fix the addresses in marin-data's build_search_index.py")
 
     def test_home_cards_come_from_home_json_in_order(self):
         cards = json.loads((ROOT / "home.json").read_text(encoding="utf-8"))["cards"]

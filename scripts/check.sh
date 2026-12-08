@@ -37,6 +37,8 @@ python3 "$ROOT_DIR/vendor/marinos/audit-header.py" "$ROOT_DIR" --fail
 python3 "$ROOT_DIR/vendor/marinos/audit-links.py" "$ROOT_DIR" --fail
 # Copy, Download, Share, Bookmark, Print, RSS and Expand come from <marin-actions> on every page (App Shell 2.21.0); it must list nothing.
 python3 "$ROOT_DIR/vendor/marinos/audit-actions.py" "$ROOT_DIR" --fail
+# Search comes from <marin-search> (App Shell 2.26.0); this lists search code of the app's own and must list nothing.
+python3 "$ROOT_DIR/vendor/marinos/audit-search.py" "$ROOT_DIR" --fail
 # Card styles come from Marin UI (1.42.0); this lists copies and redrawn card surfaces and must list nothing.
 python3 "$ROOT_DIR/vendor/marinos/audit-cards.py" "$ROOT_DIR" --fail
 # Lists copy, download, file reading and upload code the app does itself; it must list nothing.
@@ -58,7 +60,6 @@ if command -v node >/dev/null 2>&1; then
   node --check "$ROOT_DIR/scripts/build-organization.js"
   node --check "$ROOT_DIR/scripts/clean-text.js"
   node --check "$ROOT_DIR/scripts/budget-data.js"
-  node --check "$ROOT_DIR/home-search.js"
   node --test "$ROOT_DIR/tests/clean-text.test.js" "$ROOT_DIR/tests/budget-data.test.js"
   python3 "$ROOT_DIR/tests/test_generated.py"
 else
@@ -66,7 +67,7 @@ else
 fi
 
 if [[ "$RUN_BROWSER" == 1 ]]; then
-  python3 "$ROOT_DIR/tests/browser_home_search.py"
+  python3 "$ROOT_DIR/tests/browser_search.py"
 else
   printf 'SKIP: Browser tests not requested; run with --browser to include them.\n'
 fi
