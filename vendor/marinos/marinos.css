@@ -298,6 +298,15 @@ h6,
   white-space: nowrap;
 }
 
+/* An email address is one long word: on a narrow screen it has to wrap, even though the icon is glued to it. */
+a[href^="mailto:"] {
+  overflow-wrap: anywhere;
+}
+
+a[href^="mailto:"] .link-context-nowrap {
+  white-space: normal;
+}
+
 .link-context-icon {
   display: inline-block;
   width: 1em;
@@ -1573,7 +1582,7 @@ mark.search-hit {
   font-size: 1.125rem;
 }
 
-/* The home page of an app: <main class="container app-main">, a search box (.home-search) first, then what the app holds as cards in
+/* The home page of an app: <main class="container app-main">, a search box (<marin-search>) first, then what the app holds as cards in
    a grid (.directory-grid, the same as .docs-grid). Every app's home page uses these, so moving between two apps' home pages does
    not move the search box or the cards. */
 .docs-grid,
@@ -1613,24 +1622,47 @@ mark.search-hit {
   margin-top: auto;
 }
 
-/* The search box on a home page: the shell's own search field, the count above the results, the results grouped by kind. */
-.home-search {
+/* Search: the shell draws it (<marin-search>), on a home page, on the results page and inside a set of documents. The box, the
+   count, then the results. A result is its name, what it is, and a line of text, each on its own line. */
+marin-search {
+  display: block;
+}
+
+.app-search {
   display: block;
   margin: 0 0 1.5rem;
 }
 
-.home-search .search-input-field {
+.app-search form {
+  margin: 0;
+}
+
+.app-search .search-input-field {
   width: 75%;
   margin-bottom: 0;
 }
 
-.home-search .mm-results-summary {
-  display: flex;
-  flex-direction: column;
+.app-search--nav .search-input-field {
+  width: 100%;
+}
+
+.app-search .search-input-field input[type="search"] {
+  margin-bottom: 0;
+}
+
+.app-search .mm-results-summary {
   margin: 1rem 0 0.5rem;
 }
 
-.home-search .mm-results-summary p {
+.app-search .mm-results-summary[hidden] {
+  display: none;
+}
+
+.app-search .mm-results-summary[hidden] + .action-toolbar {
+  margin-top: 1rem;
+}
+
+.app-search .mm-results-summary p {
   margin: 0;
   font-size: 0.9375rem;
   font-weight: 400;
@@ -1645,38 +1677,52 @@ mark.search-hit {
   color: var(--app-muted);
 }
 
-.home-search__group {
+.app-search__group {
   margin: 1.5rem 0 0;
 }
 
-.home-search__group > h2,
-.home-search__group > h3 {
+.app-search__group > h2 {
   margin: 0 0 0.5rem;
   color: var(--pico-h3-color);
   font-size: 1.125rem;
 }
 
-.home-search__group ul {
+.app-search__list {
   list-style: none;
   margin: 0;
   padding: 0;
   text-align: left;
 }
 
-.home-search__group li {
+.app-search__list > li {
   list-style: none;
   margin: 0;
-  padding: 0.375rem 0;
+  padding: 0.5rem 0;
   border-top: 1px solid var(--app-border);
+  overflow-wrap: anywhere;
 }
 
-.home-search__what {
+.app-search__what {
+  display: block;
   color: var(--app-muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.app-search__more {
+  margin: 0.5rem 0 0;
 }
 
 @media (max-width: 640px) {
-  .home-search .search-input-field {
+  .app-search .search-input-field {
     width: 100%;
+  }
+}
+
+@media print {
+  .app-search form,
+  .app-search__more {
+    display: none !important;
   }
 }
 
@@ -2595,7 +2641,7 @@ mark.search-hit {
   stroke-linejoin: round;
 }
 
-/* Marin App Shell 2.25.0: component integration only.
+/* Marin App Shell 2.26.0: component integration only.
    General visual rules come from the locked, unmodified Marin UI input. */
 marin-os-banner,
 marin-app-header,
@@ -2614,10 +2660,10 @@ marin-app-footer {
     animation: marin-reveal 0s 3s forwards;
   }
 
-  /* A home page search is shown by its app once its index has loaded. Keep its place, so the cards under it stay put. */
-  .home-search[hidden] {
-    display: block !important; /* over Pico's [hidden] rule */
-    visibility: hidden;
+  /* A search is drawn by script. Keep its place, so what is under it stays put. */
+  marin-search:not([data-rendered]) {
+    min-height: 4.825rem;
+    margin-bottom: 1.5rem;
   }
 }
 

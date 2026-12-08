@@ -6,8 +6,8 @@
     return;
   }
 
-  const SHELL_VERSION = "2.25.0";
-  const MARIN_UI_VERSION = "1.57.0";
+  const SHELL_VERSION = "2.26.0";
+  const MARIN_UI_VERSION = "1.59.0";
   const MARINOS_URL = "https://marincountygov.github.io/marin-os/";
   const MARINOS_STATUS_URL = `${MARINOS_URL}#status`;
   const CATALOG_URL = `${MARINOS_URL}catalog.json`;
@@ -3559,8 +3559,8 @@
     const main = document.querySelector("main#main");
     if (!main || main.dataset.pageActions === "script") return;
     if (main.querySelector('marin-actions:not([context]), marin-actions[context="page"]')) return;
-    // A home page with a search box has no page actions (search.html's list of every result, data-all, is not one).
-    if (main.querySelector(".home-search:not([data-all])")) return;
+    // A home page with a search box has no page actions, and a search results page's are drawn by <marin-search>.
+    if (main.querySelector('marin-search:not([mode]), marin-search:is([mode="home"], [mode="page"])')) return;
     const group = document.createElement("marin-actions");
     group.setAttribute("context", "page");
     group.dataset.marinInserted = "";
@@ -3884,6 +3884,417 @@
   window.marinSearchHighlight = marinSearchHighlight;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", marinSearchHighlight);
   else marinSearchHighlight();
+
+  // ---- Search: <marin-search> ----------------------------------------------------------------------------------------
+  // One search for every app: the box, the count, the results and the matching. The rules are "Search" in Marin UI's
+  // docs/components.md.
+  //   home page      <marin-search for="#cards">                     the best results in place of the cards; Enter opens search.html
+  //   results page   <marin-search mode="page">                      every result, in groups, for the search in the address (?q=)
+  //   document set   <marin-search mode="set" src="search.json" for="#cards">   every result in the set, in place
+  //   left nav       <marin-search mode="nav" src="search.json" for="#groups">  the same, names only
+  // A home page and a results page read what to search from search-sources.json ("sources" names another file).
+  const SEARCH_DRAW_PAUSE = 150;
+  const SEARCH_SAY_PAUSE = 800;
+  const SEARCH_SHORT = 8; // results under a home page's box
+  const SEARCH_FIRST = 10; // results in a group before its button
+  const SEARCH_BATCH = 100; // results a button adds
+  let searchCount = 0;
+
+  async function searchJson(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${url}: ${response.status}`);
+    return response.json();
+  }
+
+  /** The whole address of a result, or "" when it is not a web address. */
+  function searchHref(href, base) {
+    try {
+      const url = new URL(href, base);
+      return /^https?:$/.test(url.protocol) ? url.href : "";
+    } catch {
+      return "";
+    }
+  }
+
+  /** An entry of a list, ready to match. `app` is the app it opens. */
+  function searchEntry(raw, app, base) {
+    const alts = [].concat(raw.a || []);
+    let what = raw.w || raw.p || "";
+    let text = raw.t || raw.d || "";
+    // A one-line description that only says what the entry is ("Program of Parks") is not a line of text.
+    if (!what && raw.k && text.startsWith(`${raw.k} of `)) [what, text] = [text, ""];
+    if (text === raw.k) text = "";
+    const entry = { kind: raw.k || "", name: String(raw.n || ""), code: String(raw.c || ""), status: raw.s || "", what, text, app, href: searchHref(raw.h || "", base) };
+    entry.plainName = searchPlain(entry.name).trim();
+    entry.plainCode = searchPlain(entry.code);
+    entry.plainAlts = alts.map(searchPlain);
+    entry.nameWords = marinSearchWords(entry.name);
+    entry.altWords = marinSearchWords([...alts, raw.p || ""].join(" "));
+    entry.textWords = marinSearchWords(`${raw.k || ""} ${what} ${text}`);
+    return entry;
+  }
+
+  /** How well an entry fits: 0 unless every typed word starts a word of its name, other names, code or text. */
+  function searchScore(entry, words, query) {
+    const starts = (list, word) => list.some((one) => one.startsWith(word));
+    let total = 0;
+    for (const word of words) {
+      if (starts(entry.nameWords, word) || (entry.plainCode && entry.plainCode.startsWith(word))) total += 3;
+      else if (starts(entry.altWords, word)) total += 2;
+      else if (starts(entry.textWords, word)) total += 1;
+      else return 0;
+    }
+    if (entry.plainCode && entry.plainCode === query) total += 100;
+    if (entry.plainAlts.some((alt) => alt === query || alt === `marin ${query}` || alt === `marin county ${query}`)) total += 50;
+    if (entry.plainName === query) total += 100;
+    else if (entry.plainName.startsWith(query)) total += 20;
+    else if (entry.plainName.includes(query)) total += 10; // a section number typed alone (24.3)
+    return total;
+  }
+
+  class MarinSearch extends HTMLElement {
+    connectedCallback() {
+      if (this.dataset.rendered) return;
+      this.dataset.rendered = "true";
+      this.render();
+    }
+
+    get mode() {
+      const mode = this.getAttribute("mode") || "home";
+      return ["home", "page", "set", "nav"].includes(mode) ? mode : "home";
+    }
+
+    /** What the results replace while there is text in the box. */
+    get covered() {
+      const selector = this.getAttribute("for");
+      if (!selector) return [];
+      try {
+        return [...document.querySelectorAll(selector)];
+      } catch {
+        componentWarning(this, `"${selector}" is not a selector.`);
+        return [];
+      }
+    }
+
+    get resultsUrl() {
+      return new URL(normalizedAttribute(this, "results", "search.html"), document.baseURI).href;
+    }
+
+    node(tag, attributes = {}, ...children) {
+      const node = document.createElement(tag);
+      Object.entries(attributes).forEach(([key, value]) => {
+        if (key === "text") node.textContent = value;
+        else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+      });
+      node.append(...children);
+      return node;
+    }
+
+    // ---- what can be found ----
+    /** Reads every list once. A list that fails is counted, and read again by Try again. */
+    load() {
+      this.loading ||= this.read().catch((error) => {
+        console.error("[Marin App Shell] Search:", error);
+        return { entries: [], kinds: [], failed: 1, worked: 0, byApp: false };
+      });
+      return this.loading;
+    }
+
+    async read() {
+      const found = { entries: [], kinds: [], failed: 0, worked: 0, byApp: false };
+      if (this.mode === "set" || this.mode === "nav") {
+        const src = new URL(normalizedAttribute(this, "src", "search.json"), document.baseURI).href;
+        const list = await searchJson(src);
+        found.entries = (Array.isArray(list) ? list : list.entries || []).map((raw) => searchEntry(raw, "", src));
+        found.worked = 1;
+        return found;
+      }
+      const at = new URL(normalizedAttribute(this, "sources", "search-sources.json"), document.baseURI).href;
+      const config = await searchJson(at);
+      this.app = config.app;
+      this.ownFirst = !config.catalog;
+      const lists = config.lists.map((list) => ({ url: new URL(list.src, at).href, app: list.app || config.app, own: !list.app || list.app === config.app }));
+      const attempt = async (work) => {
+        try {
+          const value = await work();
+          found.worked += 1;
+          return value;
+        } catch (error) {
+          console.error("[Marin App Shell] Search:", error);
+          found.failed += 1;
+          return null;
+        }
+      };
+      if (config.catalog) {
+        const catalog = await attempt(() => searchJson(new URL(config.catalog, at).href));
+        (Array.isArray(catalog) ? catalog : []).forEach((app) => {
+          if (app.searchIndex && !app.unlisted) lists.push({ url: new URL(app.searchIndex, at).href, app: app.name, own: false });
+        });
+      }
+      found.byApp = Boolean(config.catalog) || new Set(lists.map((list) => list.app)).size > 1;
+      const read = await Promise.all(lists.map(async (list) => {
+        const doc = await attempt(() => searchJson(list.url));
+        if (!doc) return { entries: [], kinds: [] };
+        const base = list.own || !doc.base ? (list.own ? at : list.url) : doc.base;
+        // A set's own file has every document and section with its text: it is used in place of the list's entries of that kind.
+        const sets = await Promise.all((doc.sets || []).map(async (set) => {
+          const src = new URL(set.src, base).href;
+          const rows = await attempt(() => searchJson(src));
+          return { kind: set.kind, entries: (Array.isArray(rows) ? rows : []).map((raw) => searchEntry({ ...raw, k: set.kind }, list.app, src)) };
+        }));
+        const filled = new Set(sets.filter((set) => set.entries.length).map((set) => set.kind));
+        const rows = (Array.isArray(doc) ? doc : doc.entries || []).filter((raw) => !filled.has(raw.k));
+        return { kinds: doc.kinds || [], entries: [...rows.map((raw) => searchEntry(raw, list.app, base)), ...sets.flatMap((set) => set.entries)] };
+      }));
+      read.forEach((list) => {
+        found.kinds.push(...list.kinds);
+        found.entries.push(...list.entries);
+      });
+      found.entries = found.entries.filter((entry) => entry.name && entry.href);
+      return found;
+    }
+
+    // ---- the box ----
+    render() {
+      searchCount += 1;
+      const id = searchCount === 1 ? "marin-search-input" : `marin-search-input-${searchCount}`;
+      this.input = this.node("input", { type: "search", id, name: "q", autocomplete: "off", enterkeyhint: "search" });
+      const form = this.node("form", { action: this.resultsUrl, method: "get" }, this.node("div", { class: "search-input-field" }, this.node("label", { for: id, text: "Search" }), this.input));
+      this.line = this.node("p", { class: "app-help-text" });
+      this.summary = this.node("div", { class: "mm-results-summary", hidden: true }, this.line);
+      this.status = this.node("p", { class: "visually-hidden", role: "status", "aria-live": "polite", "aria-atomic": "true" });
+      this.results = this.node("div", { class: "app-search__results" });
+      const parts = [form, this.summary];
+      if (this.mode === "page") parts.push(this.node("div", { class: "action-toolbar" }, this.node("marin-actions", { context: "page", actions: "share bookmark print" })));
+      const label = normalizedAttribute(this, "label", "Search");
+      this.replaceChildren(this.node("search", { class: `app-search app-search--${this.mode}`, "aria-label": label }, ...parts, this.status, this.results));
+      this.words = [];
+
+      this.input.addEventListener("focus", () => this.load());
+      this.input.addEventListener("input", () => {
+        window.clearTimeout(this.drawTimer);
+        this.drawTimer = window.setTimeout(() => this.run(), this.input.value.trim() ? SEARCH_DRAW_PAUSE : 0);
+      });
+      form.addEventListener("submit", (event) => this.submit(event));
+      this.input.addEventListener("keydown", (event) => {
+        if (event.isComposing) return;
+        if (event.key === "ArrowDown" && this.links[0]) {
+          event.preventDefault();
+          this.links[0].focus();
+        } else if (event.key === "Escape" && this.input.value) {
+          event.preventDefault();
+          this.input.value = "";
+          this.run();
+        }
+      });
+      this.results.addEventListener("keydown", (event) => {
+        const links = this.links;
+        const at = links.indexOf(document.activeElement);
+        if (event.key === "Escape") this.input.focus();
+        else if (at > -1 && event.key === "ArrowDown" && links[at + 1]) {
+          event.preventDefault();
+          links[at + 1].focus();
+        } else if (at > -1 && event.key === "ArrowUp") {
+          event.preventDefault();
+          (links[at - 1] || this.input).focus();
+        }
+      });
+      this.results.addEventListener("click", (event) => {
+        const link = event.target.closest("a[data-search-result]");
+        if (link) marinSearchRemember(link.href, this.words);
+      });
+
+      if (this.mode === "page") {
+        this.pageTitle = document.title;
+        this.settled = true;
+        const fromAddress = () => {
+          this.input.value = new URLSearchParams(location.search).get("q") || "";
+          this.settled = true;
+          this.run();
+        };
+        window.addEventListener("popstate", fromAddress);
+        fromAddress();
+      } else {
+        // Back to a page whose box still holds a search.
+        window.addEventListener("pageshow", () => {
+          if (this.input.value.trim()) this.run();
+        });
+      }
+    }
+
+    get links() {
+      return [...this.results.querySelectorAll("a[href]")].filter((link) => !link.closest("[hidden]"));
+    }
+
+    async submit(event) {
+      const query = this.input.value.trim();
+      if (this.mode === "home" && query) return; // the form opens the results page
+      event.preventDefault();
+      if (this.mode === "home" || !query) return;
+      window.clearTimeout(this.drawTimer);
+      await this.run();
+      if (this.mode === "page") this.settled = true; // a search that was sent is one that Back returns to
+      else this.links[0]?.focus();
+    }
+
+    address(query) {
+      const url = new URL(location.href);
+      if (query === (url.searchParams.get("q") || "")) return url.href; // however it was written
+      if (query) url.searchParams.set("q", query);
+      else url.searchParams.delete("q");
+      return url.href;
+    }
+
+    // ---- the results ----
+    async run() {
+      const typed = this.input.value.trim().replace(/\s+/g, " ");
+      const words = marinSearchWords(typed);
+      const turn = (this.turn = (this.turn || 0) + 1);
+      if (this.mode === "page") {
+        if (this.address(typed) !== new URL(location.href).href) {
+          // The first change after a search that was sent is a new step back; the typing after it is not.
+          if (this.settled && new URLSearchParams(location.search).get("q")) history.pushState(null, "", this.address(typed));
+          else history.replaceState(history.state, "", this.address(typed));
+          this.settled = false;
+        }
+        document.title = typed ? `${typed} | ${this.pageTitle}` : this.pageTitle;
+      }
+      window.clearTimeout(this.sayTimer);
+      this.words = words;
+      if (!words.length) {
+        this.results.replaceChildren();
+        this.status.textContent = "";
+        this.summary.hidden = true;
+        this.cover(false);
+        return;
+      }
+      const waiting = window.setTimeout(() => {
+        if (turn === this.turn) this.say("Loading results…");
+      }, 300);
+      const data = await this.load();
+      window.clearTimeout(waiting);
+      if (turn !== this.turn) return; // the box has changed since
+      const query = searchPlain(typed);
+      const order = new Map(data.kinds.map((kind, index) => [kind.k, index]));
+      const placed = (entry) => order.get(entry.kind) ?? order.size;
+      const inSet = this.mode === "set" || this.mode === "nav";
+      const found = data.entries
+        .map((entry, index) => ({ entry, index, score: searchScore(entry, words, query) }))
+        .filter((one) => one.score)
+        .sort((a, b) => b.score - a.score || (inSet ? a.index - b.index : placed(a.entry) - placed(b.entry) || a.entry.name.localeCompare(b.entry.name, "en", { sensitivity: "base", numeric: true })));
+      if (!data.worked) {
+        this.results.replaceChildren(this.retry());
+        this.say("Search could not load.");
+        this.cover(false);
+        return;
+      }
+      const parts = [];
+      if (this.mode === "home") parts.push(...this.short(found, data, typed));
+      else if (inSet) {
+        if (found.length) parts.push(...this.list(found, data, "results"));
+      } else parts.push(...this.grouped(found, data));
+      if (!found.length && this.mode === "page") parts.push(this.node("p", {}, this.node("a", { href: new URL("./", this.resultsUrl).href, text: `${this.app} home page` })));
+      if (data.failed) parts.unshift(this.retry("Some results could not load."));
+      this.results.replaceChildren(...parts);
+      this.cover(found.length > 0);
+      const count = `${found.length.toLocaleString("en-US")} ${found.length === 1 ? "result" : "results"}`;
+      this.say(
+        `${count}, matching “${typed}”`,
+        this.node("span", { class: "results-line" }, this.node("span", { class: "results-line__count", text: count }), this.node("span", { class: "results-line__slash", text: " / " }), this.node("span", { class: "results-line__filters", text: `matching “${typed}”` }))
+      );
+    }
+
+    cover(hide) {
+      this.covered.forEach((element) => {
+        element.hidden = hide;
+      });
+    }
+
+    /** The line above the results, and the same words for a screen reader after a pause in typing. */
+    say(words, shown = words) {
+      this.line.replaceChildren(shown);
+      this.summary.hidden = false;
+      window.clearTimeout(this.sayTimer);
+      this.sayTimer = window.setTimeout(() => {
+        this.status.textContent = words;
+      }, SEARCH_SAY_PAUSE);
+    }
+
+    retry(message) {
+      const button = this.node("button", { type: "button", class: "action-button", text: "Try again" });
+      button.addEventListener("click", () => {
+        this.loading = null;
+        this.input.focus();
+        this.run();
+      });
+      return this.node("p", { class: "app-search__more" }, ...(message ? [`${message} `] : []), button);
+    }
+
+    /** A home page's results: the best few, each saying which app it opens when there is more than one. */
+    short(found, data, typed) {
+      if (!found.length) return [];
+      const list = this.node("ul", { class: "app-search__list" }, ...found.slice(0, SEARCH_SHORT).map(({ entry }) => this.item(entry, [data.byApp && entry.app, entry.what || entry.kind])));
+      if (found.length <= SEARCH_SHORT) return [list];
+      const url = new URL(this.resultsUrl);
+      url.searchParams.set("q", typed);
+      return [list, this.node("p", { class: "app-search__more" }, this.node("a", { href: url.href, text: `All ${found.length.toLocaleString("en-US")} results` }))];
+    }
+
+    /** Every result, under the name of the app it opens, or under its kind when the search covers one app. */
+    grouped(found, data) {
+      const plural = new Map(data.kinds.map((kind) => [kind.k, kind.plural]));
+      const groups = new Map();
+      found.forEach((one) => {
+        const name = data.byApp ? one.entry.app : plural.get(one.entry.kind) || one.entry.kind || this.app;
+        if (!groups.has(name)) groups.set(name, []);
+        groups.get(name).push(one);
+      });
+      const own = (name) => (data.byApp && this.ownFirst && name === this.app ? 1 : 0);
+      return [...groups]
+        .sort(([aName, a], [bName, b]) => own(bName) - own(aName) || b[0].score - a[0].score || b.length - a.length)
+        .map(([name, rows]) => this.node("section", { class: "app-search__group" }, this.node("h2", { text: `${name} (${rows.length.toLocaleString("en-US")})` }), ...this.list(rows, data, `${name} results`)));
+    }
+
+    /** A list of results: the first few, and a button that adds the rest. */
+    list(rows, data, named) {
+      const draw = ({ entry }) => this.item(entry, this.mode === "nav" ? [entry.what] : [entry.what || (data.byApp ? entry.kind : "")]);
+      const list = this.node("ul", { class: "app-search__list" }, ...rows.slice(0, SEARCH_FIRST).map(draw));
+      if (rows.length <= SEARCH_FIRST) return [list];
+      const button = this.node("button", { type: "button", class: "action-button" });
+      const more = this.node("p", { class: "app-search__more" }, button);
+      const label = () => {
+        const left = rows.length - list.children.length;
+        const words = left <= SEARCH_BATCH ? `Show all ${rows.length.toLocaleString("en-US")}` : `Show more (${SEARCH_BATCH} of ${left.toLocaleString("en-US")} left)`;
+        button.replaceChildren(words, this.node("span", { class: "visually-hidden", text: ` ${named}` }));
+      };
+      button.addEventListener("click", () => {
+        const at = list.children.length;
+        list.append(...rows.slice(at, at + SEARCH_BATCH).map(draw));
+        if (list.children.length >= rows.length) more.remove();
+        else label();
+        list.children[at].querySelector("a").focus();
+      });
+      label();
+      return [list, more];
+    }
+
+    /** One result: its name, what it is, and a line of text with the typed words marked. */
+    item(entry, what) {
+      const li = this.node("li", {}, this.node("a", { href: entry.href, "data-search-result": true, text: entry.name }));
+      if (entry.code) li.append(` (${entry.code})`);
+      if (Object.hasOwn(MARINOS_STATUS_LABELS, entry.status)) li.append(" ", this.node("span", { class: "app-status", "data-status": entry.status, text: MARINOS_STATUS_LABELS[entry.status] }));
+      const line = what.filter(Boolean).join(" · ");
+      if (line) li.append(this.node("span", { class: "app-search__what", text: line }));
+      if (entry.text && this.mode !== "nav") {
+        const start = entry.text.length > 170 ? `${entry.text.slice(0, 169).trimEnd()}…` : entry.text;
+        li.append(marinSearchSnippet(entry.text, this.words) || this.node("span", { class: "search-snippet", text: start }));
+      }
+      return li;
+    }
+  }
+
+  if (!customElements.get("marin-search")) customElements.define("marin-search", MarinSearch);
+  componentDefinitions.push(["marin-search", MarinSearch]);
 
   // Tabs: every [role="tablist"] gets the ARIA tabs keyboard pattern with no
   // per-page JavaScript — one tab in the Tab order at a time (the selected
