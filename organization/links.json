@@ -14,7 +14,6 @@
         "records": "items",
         "title": "title",
         "link": "url",
-        "badge": "sourceType",
         "meta": "publishedAt,source",
         "sort": "publishedAt",
         "noun": "mentions",
