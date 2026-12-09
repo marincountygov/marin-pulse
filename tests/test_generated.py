@@ -90,7 +90,7 @@ class PageTests(unittest.TestCase):
     def test_every_page_has_the_shared_footer_and_one_feedback_link(self):
         # Generated pages below the home page once drew their own footer with one MarinOS link, so
         # About, Security and the other links were missing (for example places/fairfax.html).
-        # The shared footer draws the MarinOS group, the app group and the feedback link; app-url sends
+        # The shared footer draws the app links, one MarinOS link and the feedback link; app-url sends
         # the app links to the home page's sections.
         bad = []
         for p in PAGES:
