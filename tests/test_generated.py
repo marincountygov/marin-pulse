@@ -343,20 +343,20 @@ class PageTests(unittest.TestCase):
     def test_service_areas_and_organizations_run_a_to_z(self):
         natural = lambda t: [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", t.casefold())]
         # Service areas, departments, divisions and other bodies are listed by name, A to Z.
-        cards = lambda rel: re.findall(r'<article class="app-card app-card--secondary">.*?<h[23]><a href="[^"]+">([^<]+)</a></h[23]>', (ROOT / rel).read_text(encoding="utf-8"))
+        cards = lambda rel: re.findall(r'app-card__title"><a href="[^"]+">([^<]+)</a></h[2-4]>', (ROOT / rel).read_text(encoding="utf-8"))
         areas = cards("service-areas/index.html")
         self.assertEqual(len(areas), 5)
         self.assertEqual(areas, sorted(areas, key=natural))
         text = (ROOT / "organization/index.html").read_text(encoding="utf-8")
-        for group in re.findall(r"<section class=\"docs-grid\"[^>]*>(.*?)</section>", text, re.S):
-            names = re.findall(r"<h3><a href=\"[^\"]+\">([^<]+)</a></h3>", group)
+        for group in re.findall(r'<ul class="search-results-list[^>]*>(.*?)</ul>', text, re.S):
+            names = re.findall(r'app-card__title"><a href="[^"]+">([^<]+)</a></h[2-4]>', group)
             self.assertEqual(names, sorted(names, key=natural))
         for rel in ("organization/hhs.html",):
             page = (ROOT / rel).read_text(encoding="utf-8")
-            grids = re.findall(r'<h2 id="(?:dash-)?[a-z-]*(?:departments|divisions|service-areas)[a-z-]*">[^<]*</h2><div class="docs-grid[^"]*">(.*?)</div>', page, re.S)
+            grids = re.findall(r'<h2 id="(?:dash-)?[a-z-]*(?:departments|divisions|service-areas)[a-z-]*">[^<]*</h2><ul class="search-results-list[^>]*>(.*?)</ul>', page, re.S)
             self.assertTrue(grids, rel)
             for grid in grids:
-                names = re.findall(r"<h3><a href=\"[^\"]+\">([^<]+)</a></h3>", grid)
+                names = re.findall(r'app-card__title"><a href="[^"]+">([^<]+)</a></h[2-4]>', grid)
                 self.assertGreater(len(names), 1, rel)
                 self.assertEqual(names, sorted(names, key=natural), rel)
 
@@ -365,7 +365,7 @@ class PageTests(unittest.TestCase):
         for rel in ("service-areas/public-safety.html", "organization/cda.html", "organization/hhs.html"):
             text = (ROOT / rel).read_text(encoding="utf-8")
             section = re.search(r'id="programs".*?</ul>', text, re.S).group(0)
-            names = re.findall(r'<h3 class="mm-card__title"><a href="[^"]+">([^<]+)</a>', section)
+            names = re.findall(r'app-card__title"><a href="[^"]+">([^<]+)</a></h[2-4]>', section)
             self.assertGreater(len(names), 3, rel)
             self.assertEqual(names, sorted(names, key=str.casefold), rel)
 
@@ -482,9 +482,9 @@ class PageTests(unittest.TestCase):
         codes = {i["value"] for r in records for i in r.get("identifier", []) if i["propertyID"] == "gs:local"}
         self.assertEqual({p.stem for p in pages}, codes, "each page is named for its record's gs:local code")
         index = (ROOT / "places/index.html").read_text(encoding="utf-8")
-        self.assertEqual(len(re.findall(r'<article class="app-card app-card--secondary">', index)), len(records) - 1, "the county is the lede, not a card")
-        for group in re.findall(r'<section class="docs-grid"[^>]*>(.*?)</section>', index, re.S):
-            names = re.findall(r'<h3><a href="[^"]+">([^<]+)</a></h3>', group)
+        self.assertEqual(len(re.findall(r'<li class="app-card" data-card="', index)), len(records) - 1, "the county is the lede, not a card")
+        for group in re.findall(r'<ul class="search-results-list[^>]*>(.*?)</ul>', index, re.S):
+            names = re.findall(r'app-card__title"><a href="[^"]+">([^<]+)</a></h[2-4]>', group)
             self.assertEqual(names, sorted(names, key=natural))
         district = (ROOT / "places/marin-district-3.html").read_text(encoding="utf-8")
         self.assertIn("Supervisor", district)
@@ -523,7 +523,7 @@ class PageTests(unittest.TestCase):
         cards = json.loads((ROOT / "home.json").read_text(encoding="utf-8"))["cards"]
         self.assertEqual([c["id"] for c in cards], ["organization", "places", "service-areas", "projects", "people", "events"])
         home = (ROOT / "index.html").read_text(encoding="utf-8")
-        self.assertEqual(re.findall(r'<h2><a href="([^"]+)">', home), [c["href"] for c in cards])
+        self.assertEqual(re.findall(r'app-card__title"><a href="([^"]+)">', home), [c["href"] for c in cards])
 
     def test_people_have_a_page_each_with_their_mentions(self):
         data = ROOT / "organization" / "data"
@@ -536,7 +536,7 @@ class PageTests(unittest.TestCase):
         pages = sorted(p.stem for p in (ROOT / "people").glob("*.html") if p.name != "index.html")
         self.assertEqual(pages, sorted(code(r) for r in people), "a page for every person")
         index = (ROOT / "people/index.html").read_text(encoding="utf-8")
-        names = re.findall(r'<h2><a href="[^"]+">([^<]+)</a></h2>', index)
+        names = re.findall(r'app-card__title"><a href="[^"]+">([^<]+)</a></h[2-4]>', index)
         self.assertEqual(names, sorted((r["name"] for r in people), key=str.casefold), "A to Z")
         for r in people:
             page = (ROOT / "people" / f"{code(r)}.html").read_text(encoding="utf-8")
@@ -545,7 +545,7 @@ class PageTests(unittest.TestCase):
         sackett = (ROOT / "people/mary-sackett.html").read_text(encoding="utf-8")
         self.assertIn('<a href="../places/marin-district-1.html">District 1</a>', sackett)
         self.assertIn('<a href="../organization/board.html">', sackett)
-        self.assertIn("<p>Supervisor, District 1</p>", index)
+        self.assertIn('<p class="app-card__detail">Supervisor, District 1</p>', index)
         # Where Pulse already names a person, the name links to their page.
         self.assertIn('href="../people/mary-sackett.html"', (ROOT / "organization/board.html").read_text(encoding="utf-8"))
         self.assertIn('href="../people/mary-sackett.html"', (ROOT / "places/marin-district-1.html").read_text(encoding="utf-8"))
@@ -565,7 +565,7 @@ class PageTests(unittest.TestCase):
         for x in services:
             page = (ROOT / "organization" / (x["provider"]["@id"].split("/")[-1] + ".html")).read_text(encoding="utf-8")
             self.assertIn('<a href="#services">Services</a>', page)
-            self.assertIn(f">{x['name']}</h3>", page, x["name"])
+            self.assertIn(f"<li>{x['name']}", page, x["name"])
 
     def test_projects_link_to_the_office_that_runs_them_and_back(self):
         data = [x for x in json.loads((ROOT / "projects/data/projects.json").read_text(encoding="utf-8"))["projects"] if x.get("pulse")]
@@ -584,7 +584,7 @@ class PageTests(unittest.TestCase):
         pages = sorted(p.stem for p in (ROOT / "projects").glob("*.html") if p.name != "index.html")
         self.assertEqual(pages, sorted(x["id"] for x in data))
         index = (ROOT / "projects/index.html").read_text(encoding="utf-8")
-        names = [n for n in re.findall(r'<h[23]><a href="[^"]+">([^<]+)</a></h[23]>', index)]
+        names = [n for n in re.findall(r'app-card__title"><a href="[^"]+">([^<]+)</a></h[23]>', index)]
         self.assertEqual(names, sorted(x["name"] for x in data))
         for x in data:
             page = (ROOT / "projects" / f"{x['id']}.html").read_text(encoding="utf-8")

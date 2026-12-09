@@ -43,7 +43,7 @@ from pathlib import Path
 SKIP = {"vendor", "node_modules", "tests", "archive", "learning", "packages", "docs", ".git", "build", "dist",
         "feeds", "data", "examples", "plans"}
 CONTEXTS = {"page", "results", "card", "table", "chart", "image", "presentation", "map", "section", "event"}
-ACTIONS = {"copy", "download", "share", "bookmark", "print", "rss", "expand"}
+ACTIONS = {"compare", "copy", "download", "share", "bookmark", "print", "rss", "expand"}
 ALLOW = "audit-actions: allow"
 
 HAND_BUILT = [
