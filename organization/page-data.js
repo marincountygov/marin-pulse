@@ -46,7 +46,7 @@
       const formats = {};
       const copy = content ? ["text", "html", "markdown"] : [];
       const download = [...copy];
-      if (withJson) { formats.json = json; copy.push("json"); download.push("json"); }
+      if (withJson) { formats.json = json; copy.push("json"); }
       shown.forEach((c) => {
         // A table with its own file name (a table on the page, not the page) is saved under that name.
         const own = c.file || (c.id === "table" || fileName === c.id || fileName.endsWith(`-${c.id}`) ? fileName : `${fileName}-${c.id}`);
@@ -54,6 +54,8 @@
         else formats[`csv-${c.id}`] = { label: `CSV, ${c.label}`, as: "csv", fileName: own, make: () => csvOf(c.id) };
         download.push(shown.length === 1 ? "csv" : `csv-${c.id}`);
       });
+      // CSV, then JSON: the standard order for data.
+      if (withJson) download.push("json");
       // A table's group keeps the shell's own formats for a table; its CSV is the table's rows as the data has them.
       const options = group.getAttribute("context") === "table" ? { formats, fileName } : { formats, copy, download, fileName };
       if (tabs) options.for = document.getElementById(tab) || null;
@@ -69,7 +71,8 @@
 })();
 
 // Charts: a chart's own group (<marin-actions context="chart" data-chart-actions>, see chartActions in scripts/page-actions.js):
-// Copy as an image or as its title and summary, Download as a PNG named "{page} - {chart title} - {date}". The card's
+// Copy as an image or as its title and summary, Download as a PNG named "{page} - {chart title} - {date}". The shell adds the
+// chart's data: Copy Markdown and JSON, Download CSV and JSON, under the same name. The card's
 // background goes behind the chart, so light text in dark mode stays readable on a white page or slide.
 (() => {
   const dateText = () => new Date().toLocaleString([], { month: "short", day: "numeric", year: "numeric" });
