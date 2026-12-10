@@ -17,6 +17,8 @@ const path = require('path');
 const budget = require('./budget-data');
 const { actions, jsonBlock } = require('./page-actions');
 const { marinCards } = require('../vendor/marinos/card.js');
+const { metaDescription, appDescription } = require('../vendor/marinos/description.js');
+const APP_DESCRIPTION = appDescription(path.join(__dirname, '..'));
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'organization');
@@ -139,7 +141,7 @@ const lede = (id) => `<p class="lede">${esc(describe(id))}</p>`;
 const outLink = (href, icon, text) => `<p><a class="app-out-link" href="${esc(href)}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><span>${esc(text)}</span></a></p>`;
 function shell(title, description, body) {
   // A page is one folder below the app's root: data-app-root points the app name at the home page. The page's own title is its one h1.
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Marin Pulse</title>${FAVICON}<meta name="description" content="${esc(description)}"><link rel="stylesheet" href="styles.css"></head><body data-app-id="marin-pulse" data-app-root="../"><a class="skip-link" href="#main">Skip to main content</a><marin-os-banner></marin-os-banner><marin-app-header app-name="Marin Pulse" app-description="Marin County organization, places, projects, people and events" title-heading="false"><template data-icon><svg viewBox="0 0 24 24">${ICON_APP}</svg></template></marin-app-header><main id="main" class="page" tabindex="-1">${body}</main><marin-app-footer app-name="Marin Pulse" app-url="../"></marin-app-footer><script src="../vendor/marinos/marinos.js" defer></script></body></html>\n`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Marin Pulse</title>${FAVICON}<meta name="description" content="${esc(description)}"><link rel="stylesheet" href="styles.css"></head><body data-app-id="marin-pulse" data-app-root="../"><a class="skip-link" href="#main">Skip to main content</a><marin-os-banner></marin-os-banner><marin-app-header app-name="Marin Pulse" app-description="${esc(APP_DESCRIPTION)}" title-heading="false"><template data-icon><svg viewBox="0 0 24 24">${ICON_APP}</svg></template></marin-app-header><main id="main" class="page" tabindex="-1">${body}</main><marin-app-footer app-name="Marin Pulse" app-url="../"></marin-app-footer><script src="../vendor/marinos/marinos.js" defer></script></body></html>\n`;
 }
 
 const orgCard = (o, from = 'organization') => ({ id: slugOf(o['@id']), name: o.name, href: rel(from, urlOf(o)) });
@@ -301,7 +303,8 @@ function orgPage(o) {
   const parent = parentOf(o);
   const kids = childrenOf(o);
   const area = o.areaServed && jurById.get(o.areaServed['@id']);
-  const desc = parent ? `${typeLabel(o)} of ${parent === county ? 'the ' : ''}${parent.name}.` : `The government of the ${o.name}.`;
+  // A built line, for a page whose data has no description that fits ("Descriptions", marin-digital-standards).
+  const desc = !parent ? `${o.name}, the government of Marin County.` : parent === county ? `${o.name}, a Marin County ${typeLabel(o).toLowerCase()}.` : `${o.name}, a ${typeLabel(o).toLowerCase()} of ${parent.name}.`;
 
   const overview = [row('Type', esc(typeLabel(o)))];
   if (o.governmentLevel) overview.push(row('Government level', esc(LEVEL_LABEL[o.governmentLevel] || o.governmentLevel)));
@@ -392,7 +395,7 @@ function orgPage(o) {
     `<section class="section" aria-labelledby="source"><h2 id="source">Source</h2><ul><li><a href="./data/organizations.jsonld">Organization data (JSON-LD)</a></li>${ownPrograms.length ? '<li><a href="./data/programs.jsonld">Program data (JSON-LD)</a></li>' : ''}${seats.length ? '<li><a href="./data/roles.jsonld">Role data (JSON-LD)</a>, <a href="./data/posts.jsonld">posts</a> and <a href="./data/people.jsonld">people</a></li>' : ''}${ownProjects.length ? '<li><a href="../projects/data/projects.json">Projects data (JSON)</a></li>' : ''}${ownServices.length ? '<li><a href="./data/services.jsonld">Service data (JSON-LD)</a></li>' : ''}</ul>${sources.budgetBook ? `<p>Descriptions, missions, programs and contacts come from the ${esc(sources.budgetBook.title)}.</p>` : ''}</section>` +
     jsonBlock({ about: [o], data: [o], ...(subTab ? { [subId]: kids } : {}), programs: ownPrograms, services: ownServices, budget: budget.linesFor(budgetData, o['@id']) }, './page-data.js', csvs) + '</div>' + '</article>';
 
-  return shell(o.name, o.description ? cleanDescription(o.description) : desc, body);
+  return shell(o.name, metaDescription(o.description ? cleanDescription(o.description) : '', desc), body);
 }
 
 // ---- Service areas: a page for each, listing its programs ----
@@ -441,7 +444,7 @@ function serviceAreaPage(a) {
     `<div id="data" data-tab-section="data" hidden><section class="section" aria-labelledby="record"><h2 id="record">Record</h2><dl class="details">${row('Record id', `<code>${esc(a['@id'])}</code>`)}${row('Record type', `<code>${esc(a['@type'])}</code>`)}</dl></section>` +
     `<section class="section" aria-labelledby="source"><h2 id="source">Source</h2><ul><li><a href="../organization/data/organizations.jsonld">Organization data (JSON-LD)</a></li><li><a href="../organization/data/programs.jsonld">Program data (JSON-LD)</a></li>${b ? `<li><a href="${budget.BUDGET_SITE}budget/data/budget-lines.jsonld">Budget lines (JSON-LD)</a></li>` : ''}</ul>${sources.budgetBook ? `<p class="app-help-text">Descriptions and programs come from the ${esc(sources.budgetBook.title)}.</p>` : ''}</section></div>` +
     jsonBlock({ about: [a, ...kids], programs: own, budget: b ? budget.linesFor(budgetData, a['@id']) : [], data: [a] }, '../organization/page-data.js', csvs) + '</article>';
-  return shell(a.name, `Service area of the ${county.name}.`, body);
+  return shell(a.name, `${a.name}, a Marin County service area.`, body);
 }
 
 // ---- Programs: a page for each ----
@@ -470,7 +473,7 @@ function programPage(p) {
     `<div id="data" data-tab-section="data" hidden><section class="section" aria-labelledby="record"><h2 id="record">Record</h2><dl class="details">${record.join('')}</dl></section>` +
     `<section class="section" aria-labelledby="source"><h2 id="source">Source</h2><ul><li><a href="../organization/data/programs.jsonld">Program data (JSON-LD)</a></li>${budgetTab ? `<li><a href="${budget.BUDGET_SITE}budget/data/budget-lines.jsonld">Budget lines (JSON-LD)</a></li>` : ''}</ul>${sources.budgetBook ? `<p class="app-help-text">Descriptions and programs come from the ${esc(sources.budgetBook.title)}.</p>` : ''}</section></div>` +
     jsonBlock({ about: [p], data: [p], budget: budgetTab ? (budgetData.byProgram.get(p['@id']) || []) : [] }, '../organization/page-data.js', csvs) + '</article>';
-  return shell(p.name, p.description ? cleanText(p.description) : `Program of the ${county.name}.`, body);
+  return shell(p.name, metaDescription(p.description ? cleanText(p.description) : '', `${p.name}, a Marin County program.`), body);
 }
 
 // ---- Census: the numbers for a place, from the statistics in marin-data ----
@@ -713,7 +716,7 @@ function projectPage(x) {
     `<section class="section" aria-labelledby="record"><h2 id="record">Record</h2><dl class="details">${row('Project id', `<code>${esc(x.id)}</code>`)}${owner ? row('Owner record id', `<code>${esc(owner['@id'])}</code>`) : ''}</dl></section>` +
     `<section class="section" aria-labelledby="source"><h2 id="source">Source</h2><ul><li><a href="data/projects.json">Projects data (JSON)</a></li></ul></section>` +
     jsonBlock({ about: [x], data: [x] }, '../organization/page-data.js', []) + '</div>' + '</article>';
-  return shell(x.name, owner ? `Project run by ${owner.name}` : describe('projects'), content);
+  return shell(x.name, owner ? `Project run by ${owner.name}.` : describe('projects'), content);
 }
 
 // ---- People: a page for each person in marin-data, with their post when they hold one ----

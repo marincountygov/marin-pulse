@@ -2,6 +2,7 @@ schema: 1
 
 project:
   name: Marin Pulse
+  description: Browse County departments, programs, places and people
   repo: marin-pulse
   type: app
   owner: County of Marin
@@ -10,7 +11,7 @@ project:
   test: false
 
 platform:
-  shell: 3.6.0
+  shell: 3.7.0
   template: manual
 
 deployment:

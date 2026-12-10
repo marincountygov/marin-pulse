@@ -1,5 +1,7 @@
 # Marin Pulse
 
+Browse County departments, programs, places and people
+
 Marin Pulse brings together what the County's apps know about Marin County: departments and divisions, districts, cities, communities and facilities, service areas and programs, projects, people, events and the news about each. Every page is generated from the County's shared data in [marin-data](https://github.com/marincountygov/marin-data).
 
 ## Structure
