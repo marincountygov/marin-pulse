@@ -123,9 +123,8 @@ def main():
         browser = playwright.chromium.launch()
         for scheme in ("light", "dark"):
             context = browser.new_context(color_scheme=scheme, viewport={"width": 1200, "height": 800})
-            # The shell reads the MarinOS catalog and the app's Updates from outside; answer them locally.
+            # The shell reads the MarinOS catalog from outside; answer it locally.
             context.route("https://marincountygov.github.io/marin-os/**", lambda r: r.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body="[]"))
-            context.route("https://api.github.com/**", lambda r: r.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body="[]"))
             page = context.new_page()
             page.on("pageerror", lambda e: problems.append(str(e)))
             page.on("console", lambda m: problems.append(m.text) if m.type == "error" and "ERR_" not in m.text and "Failed to load resource" not in m.text and "[Marin App Shell] Search:" not in m.text else None)
