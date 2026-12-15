@@ -142,16 +142,32 @@ class PageTests(unittest.TestCase):
                 inline = re.search(r'data-inline="([^"]+)"', tag)
                 if inline:
                     self.assertIn(f'id="{inline.group(1)}"', html, f"{page.name}: chart data block missing")
-                for needed in ("data-chart-title", "data-chart-lib"):
-                    self.assertIn(needed + "=", tag, f"{page.name}: chart without {needed}")
-                lib = re.search(r'data-chart-lib="([^"]+)"', tag).group(1)
-                self.assertTrue((page.parent / lib).resolve().is_file(), f"{page.name}: chart library {lib} is missing")
+                # The shared chart code draws it: a title, and no chart library of the page's own.
+                self.assertIn("data-chart-title=", tag, f"{page.name}: chart without data-chart-title")
+                self.assertNotIn("data-chart-lib=", tag, f"{page.name}: chart names a chart library")
             for tag in re.findall(r"<div data-(?:record-list|key-numbers|chart) [^>]*>", html):
                 # a match field and its value go together
                 self.assertEqual("data-match=" in tag, "data-value=" in tag, f"{page.name}: data-match and data-value")
             for tag in re.findall(r"<div data-record-list [^>]*>", html):
                 for needed in ("data-src", "data-title"):
                     self.assertIn(needed + "=", tag, f"{page.name}: record list without {needed}")
+
+    def test_every_chart_is_drawn_by_the_shell_with_its_own_buttons(self):
+        # Charts come from the shared chart code (no Chart.js), and every chart has its own Copy, Download and Fullscreen.
+        self.assertFalse((ROOT / "vendor/chart.min.js").exists())
+        pages = [p for d in ("organization", "service-areas", "programs", "places", "projects", "people", "events") for p in (ROOT / d).glob("*.html")]
+        charted = 0
+        for page in pages:
+            html = page.read_text(encoding="utf-8")
+            self.assertNotIn("chart.min.js", html, page.name)
+            blocks = re.findall(r'<div class="chart-block">(<marin-actions [^>]*>)</marin-actions>(?:<script [^>]*>[^<]*</script>)?<div data-chart ', html)
+            self.assertEqual(len(blocks), html.count("<div data-chart "), f"{page.name}: a chart without its own buttons")
+            for group in blocks:
+                self.assertIn('context="chart"', group, page.name)
+                self.assertIn('expand=".chart-block"', group, page.name)
+                self.assertNotIn(" actions=", group, page.name)
+            charted += bool(blocks)
+        self.assertGreater(charted, 200)
 
     def test_budget_tab_shows_the_latest_year_and_links_to_marin_budget(self):
         # A department's Budget tab: the latest year's cards, its revenues and expenditures, then a link to Marin Budget.
@@ -257,10 +273,10 @@ class PageTests(unittest.TestCase):
         self.assertEqual(len(types["series"]), 1)
         for label, value in zip(types["labels"], types["series"][0]["values"]):
             self.assertEqual(rows[label], value, label)
-        # Every chart says its result in words, and uses whole dollars.
+        # Every chart uses whole dollars; the shared chart code writes its sentence from the numbers, so none is passed.
         for key, spec in specs.items():
             self.assertEqual(spec["format"], "currency", key)
-            self.assertTrue(spec.get("summary"), key)
+            self.assertNotIn("summary", spec, key)
 
 
     def test_csv_downloads_where_the_page_holds_a_table(self):
