@@ -70,41 +70,15 @@
   else document.addEventListener("DOMContentLoaded", start, { once: true });
 })();
 
-// Charts: a chart's own group (<marin-actions context="chart" data-chart-actions>, see chartActions in scripts/page-actions.js):
-// Copy as an image or as its title and summary, Download as a PNG named "{page} - {chart title} - {date}". The shell adds the
-// chart's data: Copy Markdown and JSON, Download CSV and JSON, under the same name. The card's
-// background goes behind the chart, so light text in dark mode stays readable on a white page or slide.
+// Charts: a chart's own group (<marin-actions context="chart" data-chart-actions>, see chartActions in scripts/page-actions.js).
+// The shell makes every format from the chart; this names the files "{page} - {chart title} - {date}".
 (() => {
   const dateText = () => new Date().toLocaleString([], { month: "short", day: "numeric", year: "numeric" });
-  const canvasOf = (group) => {
-    const canvas = group.closest(".chart-block")?.querySelector("canvas");
-    if (!canvas || !window.Chart || !window.Chart.getChart(canvas)) throw new Error("The chart is not drawn yet.");
-    return canvas;
-  };
-  const titleOf = (group) => group.closest(".chart-block")?.querySelector("[data-chart-title]")?.dataset.chartTitle
-    || group.closest(".chart-block")?.querySelector("h3")?.textContent.trim() || "Chart";
-  const png = (group) => new Promise((resolve) => {
-    const canvas = canvasOf(group);
-    const out = document.createElement("canvas");
-    out.width = canvas.width;
-    out.height = canvas.height;
-    const context = out.getContext("2d");
-    context.fillStyle = getComputedStyle(canvas.closest(".app-card") || document.body).backgroundColor;
-    context.fillRect(0, 0, out.width, out.height);
-    context.drawImage(canvas, 0, 0);
-    out.toBlob(resolve, "image/png");
-  });
-  const text = (group) => {
-    const title = titleOf(group);
-    const label = canvasOf(group).getAttribute("aria-label") || "";
-    const summary = label.startsWith(`${title}.`) ? label.slice(title.length + 1).trim() : "";
-    return [title, summary].filter(Boolean).join("\n");
-  };
+  const titleOf = (group) => group.closest(".chart-block")?.querySelector("[data-chart-title]")?.dataset.chartTitle || "Chart";
   const start = () => document.querySelectorAll("marin-actions[data-chart-actions]").forEach((group) => {
     window.marinActions(group, {
       item: titleOf(group),
       fileName: `${document.title.split(" | ")[0]} - ${titleOf(group)} - ${dateText()}`,
-      formats: { image: () => png(group), png: () => png(group), text: () => text(group) },
     });
   });
   if (typeof window.marinActions === "function") start();

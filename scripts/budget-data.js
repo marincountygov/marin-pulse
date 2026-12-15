@@ -67,7 +67,6 @@ function linesFor(data, orgId) {
 }
 
 const money = (n) => (n < 0 ? '−' : '') + '$' + Math.abs(n).toLocaleString('en-US');
-const inMillions = (n) => '$' + (n / 1e6).toFixed(1) + ' million';
 const millions = (n) => '$' + (n / 1e6).toFixed(1) + 'M';
 const num = (v, text) => `<td class="budget-table__num">${v == null ? '<span aria-label="No figure">–</span>' : text}</td>`;
 const fteText = (v) => (v == null ? '' : v.toFixed(2));
@@ -100,7 +99,7 @@ const table = (caption, head, bodyRows, foot = '') => {
 
 // A chart of amounts the page holds: the figures sit in the page, so the chart and the table beside it agree.
 // The shell draws it (data-chart, data-inline; marin-ui docs/components.md, "Charts").
-// `spec.summary` is the sentence a screen reader hears after the title, written from the same figures.
+// The shared chart code writes the sentence under the title from the same figures; no summary is passed.
 // A single series of bars is drawn largest first.
 // Service areas, departments and other bodies run A to Z, so their charts keep the order they are given (`keepOrder`).
 const byName = (a, b) => String(a).localeCompare(String(b), 'en', { sensitivity: 'base', numeric: true });
@@ -109,10 +108,10 @@ const sortedBars = (kind, spec) => {
   const order = spec.labels.map((_, i) => i).sort((a, b) => (spec.series[0].values[b] || 0) - (spec.series[0].values[a] || 0));
   return { ...spec, labels: order.map((i) => spec.labels[i]), series: [{ ...spec.series[0], values: order.map((i) => spec.series[0].values[i]) }] };
 };
-const chart = (id, title, kind, rawSpec, stacked = false, lib = '../vendor/chart.min.js') => { const { keepOrder, ...spec } = sortedBars(kind, rawSpec); return (
+const chart = (id, title, kind, rawSpec) => { const { keepOrder, ...spec } = sortedBars(kind, rawSpec); return (
   `<div class="chart-block">${chartActions(id)}` +
   `<script type="application/json" id="${id}-data">${JSON.stringify({ format: 'currency', ...spec }).replace(/</g, '\\u003c')}</script>` +
-  `<div data-chart data-inline="${id}-data" data-chart-lib="${lib}" data-chart-title="${esc(title)}" data-kind="${kind}"${stacked ? ' data-stacked' : ''}></div></div>`); };
+  `<div data-chart data-inline="${id}-data" data-chart-title="${esc(title)}" data-kind="${kind}"></div></div>`); };
 const charts = (...items) => `<div class="mm-stats-grid">${items.join('')}</div>`;
 
 const kpi = (label, value) => `<div class="mm-stats-kpi"><p class="app-help-text">${esc(label)}</p><p class="mm-stats-kpi__value">${esc(value)}</p></div>`;
@@ -154,9 +153,7 @@ function organizationTypeChart(data, org) {
   if (!now || !now.expTypes.length) return '';
   const names = now.expTypes.map(label);
   const values = now.expTypes.map((l) => val(l) || 0);
-  const top = values.indexOf(Math.max(...values));
-  return charts(chart('dash-chart-types', 'Expenditures by type, FY 2026-27', 'bars', { labels: names, series: [{ name: 'FY 2026-27 Proposed', values }],
-    summary: `${names[top]} is the largest type at ${inMillions(values[top])} in FY 2026-27.` }));
+  return charts(chart('dash-chart-types', 'Expenditures by type, FY 2026-27', 'bars', { labels: names, series: [{ name: 'FY 2026-27 Proposed', values }] }));
 }
 
 // The four key numbers, on their own, for a department's Dashboard.
@@ -244,9 +241,7 @@ function programChart(data, program, id) {
   if (!rows.length) return '';
   const b = KEYS.fy2026_27;
   const year = YEARS.find((y) => y.key === LATEST).label;
-  const top = [...rows].sort((x, y) => (y.exp[b] || 0) - (x.exp[b] || 0))[0];
-  return chart(id, `Expenditures by fund group, ${year}`, 'bars', { labels: rows.map((r) => r.group), series: [{ name: year, values: rows.map((r) => r.exp[b] || 0) }],
-    summary: `${rows.length === 1 ? top.group : top.group + ' is the largest fund group'} at ${inMillions(top.exp[b] || 0)} in ${year}.` });
+  return chart(id, `Expenditures by fund group, ${year}`, 'bars', { labels: rows.map((r) => r.group), series: [{ name: year, values: rows.map((r) => r.exp[b] || 0) }] });
 }
 
 // A program's Budget tab: the latest budget only. Its key numbers, its fund groups, then the link to Marin Budget.
@@ -258,10 +253,8 @@ function programBudget(data, program, name, fundHref, link) {
   const fmt = (v) => num(v === undefined ? 0 : v, money(v === undefined ? 0 : v));
   const body = rows.map((r) => `<tr><th scope="row">${r.fund && fundHref && fundHref(r.fund) ? `<a href="${fundHref(r.fund)}">${esc(r.group)}</a>` : esc(r.group)}</th>${fmt(r.exp[b])}${fmt(r.rev[b])}${fmt(r.ncc[b])}</tr>`);
   const total = `<tfoot><tr class="budget-table__total"><th scope="row">All fund groups</th>${['exp', 'rev', 'ncc'].map((kind) => num(sumBy(rows, kind, b), money(sumBy(rows, kind, b)))).join('')}</tr></tfoot>`;
-  const topRev = [...rows].sort((x, y) => (y.rev[b] || 0) - (x.rev[b] || 0))[0];
   const both = chart('program-chart-revenues', `Expenditures, revenues and net County cost by fund group, ${year}`, 'columns', { labels: rows.map((r) => r.group),
-    series: [['Expenditures', 'exp'], ['Revenues', 'rev'], ['Net County cost', 'ncc']].map(([n, kind]) => ({ name: n, values: rows.map((r) => r[kind][b] || 0) })),
-    summary: `${topRev.group} brings in the most revenue, ${inMillions(topRev.rev[b] || 0)} in ${year}.` });
+    series: [['Expenditures', 'exp'], ['Revenues', 'rev'], ['Net County cost', 'ncc']].map(([n, kind]) => ({ name: n, values: rows.map((r) => r[kind][b] || 0) })) });
   return `<section class="section" id="budget" data-tab-section="budget" aria-labelledby="budget-heading" hidden><h2 id="budget-heading">Budget</h2>${programKpis(data, program)}` +
     `<h3 id="budget-by-fund">Fund groups</h3>${charts(programChart(data, program, 'program-chart-groups'), both)}` +
     table(`Budget by fund group, ${year}`, ['Fund group', 'Expenditures', 'Revenues', 'Net County cost'], body, total) +
@@ -288,13 +281,9 @@ function areaBudget(data, area, { orgById, orgHref }) {
   const revSum = depts.some((x) => x.rev != null) ? depts.reduce((n, x) => n + (x.rev || 0), 0) : null;
   csvRows.push([area.name, 'Service area total', val(total), revSum == null ? '' : revSum, ad ? ad.sa.fte_fy2026_27 : '']);
   const foot = `<tfoot><tr class="budget-table__total"><th scope="row">Service area total</th>${num(val(total), money(val(total)))}${num(revSum, revSum == null ? '' : money(revSum))}${num(ad && ad.sa.fte_fy2026_27, ad ? fteText(ad.sa.fte_fy2026_27) : '')}</tr></tfoot>`;
-  const top = [...shown].sort((x, y) => y.exp - x.exp)[0];
-  const share = (id) => chart(id, `Expenditures by department, ${year}`, 'bars', { keepOrder: true, labels: shown.map((x) => x.name), series: [{ name: year, values: shown.map((x) => x.exp) }],
-    summary: `${top.name} is the largest share, ${Math.round((top.exp / val(total)) * 100)}% of ${inMillions(val(total))} in ${year}.` });
-  const topRev = [...shown].sort((x, y) => (y.rev || 0) - (x.rev || 0))[0];
+  const share = (id) => chart(id, `Expenditures by department, ${year}`, 'bars', { keepOrder: true, labels: shown.map((x) => x.name), series: [{ name: year, values: shown.map((x) => x.exp) }] });
   const both = chart(`chart-${slugOfId(area['@id'])}-revenues`, `Revenues and expenditures by department, ${year}`, 'columns', { labels: shown.map((x) => x.name),
-    series: [{ name: 'Expenditures', values: shown.map((x) => x.exp) }, { name: 'Revenues', values: shown.map((x) => x.rev || 0) }],
-    summary: `${topRev.name} brings in the most revenue, ${inMillions(topRev.rev || 0)} in ${year}.` });
+    series: [{ name: 'Expenditures', values: shown.map((x) => x.exp) }, { name: 'Revenues', values: shown.map((x) => x.rev || 0) }] });
   return {
     total, year, csvRows, ad,
     dashChart: charts(share(`dash-chart-${slugOfId(area['@id'])}`)),
@@ -330,20 +319,18 @@ function organizationBudget(data, org, parent, link) {
     if (ncc) rows.push(`<tr class="budget-table__total"><th scope="row">Net County cost</th>${num(ncc.fy2026_27, money(ncc.fy2026_27))}</tr>`);
     const names = now.expTypes.map(label);
     const values = now.expTypes.map((l) => val(l) || 0);
-    const top = values.indexOf(Math.max(...values));
     // The second chart: where the money comes from by type, or, with no revenues, the totals the book prints.
     const revenueChart = () => {
       if (now.revTypes.length) {
         const rn = now.revTypes.map(label);
         const rv = now.revTypes.map((l) => val(l) || 0);
-        const rt = rv.indexOf(Math.max(...rv));
-        return chart('budget-chart-revenues', `Revenues by type, ${year}`, 'bars', { labels: rn, series: [{ name: year, values: rv }], summary: `${rn[rt]} is the largest revenue at ${inMillions(rv[rt])} in ${year}.` });
+        return chart('budget-chart-revenues', `Revenues by type, ${year}`, 'bars', { labels: rn, series: [{ name: year, values: rv }] });
       }
       const t = [['Expenditures', val(now.expTotal)], ...(ncc ? [['Net County cost', ncc.fy2026_27]] : [])];
-      return chart('budget-chart-revenues', `Expenditures and net County cost, ${year}`, 'columns', { labels: [year], series: t.map(([n, v]) => ({ name: n, values: [v] })), summary: `Expenditures are ${inMillions(val(now.expTotal))} in ${year}.` });
+      return chart('budget-chart-revenues', `Expenditures and net County cost, ${year}`, 'columns', { labels: [year], series: t.map(([n, v]) => ({ name: n, values: [v] })) });
     };
     parts.push(`<h3 id="budget-by-type">Revenues and expenditures</h3>` +
-      charts(chart('budget-chart-types', `Expenditures by type, ${year}`, 'bars', { labels: names, series: [{ name: year, values }], summary: `${names[top]} is the largest type at ${inMillions(values[top])} in ${year}.` }), revenueChart()) +
+      charts(chart('budget-chart-types', `Expenditures by type, ${year}`, 'bars', { labels: names, series: [{ name: year, values }] }), revenueChart()) +
       table(`Revenues and expenditures, ${year}`, ['', year], rows));
   }
   if (link) parts.push(link);

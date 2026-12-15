@@ -38,6 +38,28 @@
   margin: 1rem 0;
 }
 
+/* Hold each chart's space until the shared chart code has drawn it, so the cards below do not jump. The box is empty
+   until the shell runs, then its card's chart area is empty until marincharts.js loads. The heights are about what a
+   drawn chart takes: "line" for Mentions over time, "bar" for Top sources (up to 10), "bars" and "columns" for budgets. */
+.mm-stats-grid [data-chart]:empty { min-height: 28rem; }
+.mm-stats-grid [data-chart] > .app-card > div:empty { min-height: 19rem; }
+.mm-stats-grid [data-chart][data-kind="bar"]:empty { min-height: 36rem; }
+.mm-stats-grid [data-chart][data-kind="bar"] > .app-card > div:empty { min-height: 28rem; }
+.mm-stats-grid [data-chart][data-kind="bars"] > .app-card > div:empty { min-height: 18rem; }
+.mm-stats-grid [data-chart][data-kind="columns"]:empty { min-height: 37rem; }
+.mm-stats-grid [data-chart][data-kind="columns"] > .app-card > div:empty { min-height: 24rem; }
+
+@media (min-width: 48rem) {
+  .mm-stats-grid [data-chart]:empty { min-height: 35rem; }
+  .mm-stats-grid [data-chart] > .app-card > div:empty { min-height: 29rem; }
+  .mm-stats-grid [data-chart][data-kind="bar"]:empty { min-height: 26rem; }
+  .mm-stats-grid [data-chart][data-kind="bar"] > .app-card > div:empty { min-height: 20rem; }
+  .mm-stats-grid [data-chart][data-kind="bars"]:empty { min-height: 19rem; }
+  .mm-stats-grid [data-chart][data-kind="bars"] > .app-card > div:empty { min-height: 13rem; }
+  .mm-stats-grid [data-chart][data-kind="columns"]:empty { min-height: 37rem; }
+  .mm-stats-grid [data-chart][data-kind="columns"] > .app-card > div:empty { min-height: 31rem; }
+}
+
 .mm-stats-kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));

@@ -17,8 +17,8 @@ const actions = (fileName, scope = 'article.content', json = false, csvs = [], t
   `<marin-actions context="${page ? 'page' : 'table'}"${scope ? ` for="${esc(scope)}"` : ''} file-name="${esc(fileName)}" data-page-formats` +
   `${page ? '' : ' expand'}${json ? ' data-json' : ''}${csvs.length ? ` data-csvs="${data(csvs.map(({ id, label, tab, file }) => ({ id, label, tab, file })))}"` : ''}${tabs ? ` data-tabs="${data(tabs)}"` : ''}></marin-actions>`;
 
-// A chart's own group, at the top of its block, with the shell's standard chart formats and Expand. organization/page-data.js
-// makes the picture and the words from the chart in the same .chart-block; the shell makes the data (Markdown, CSV, JSON).
+// A chart's own group, with Copy, Download and Fullscreen: the shell puts it under the chart's heading and makes every format
+// from the chart in the same .chart-block (marin-app-shell docs/components.md, "Charts"). organization/page-data.js names the files.
 const chartActions = (id) => `<marin-actions context="chart" for=".chart-block" expand=".chart-block" data-chart-actions="${esc(id)}"></marin-actions>`;
 
 // The page's data for the buttons: JSON-LD (the JSON items) and its tables as rows (the CSV items).

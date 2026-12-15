@@ -15,7 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const budget = require('./budget-data');
-const { actions, jsonBlock } = require('./page-actions');
+const { actions, chartActions, jsonBlock } = require('./page-actions');
 const { marinCards } = require('../vendor/marinos/card.js');
 const { metaDescription, appDescription } = require('../vendor/marinos/description.js');
 const APP_DESCRIPTION = appDescription(path.join(__dirname, '..'));
@@ -232,6 +232,9 @@ const sourceOf = (r, stats, part) => {
 const dataAttrs = (r, stats, part) => [['data-app-name', r.app.appName], ['data-src', sourceOf(r, stats, part)], ['data-records', part.records || stats.records],
   ['data-match', part.match || stats.match], ['data-value', (part.match || stats.match) ? r.value : null],
   ['data-exclude', part.exclude || stats.exclude], ['data-unique', part.unique || stats.unique], ['data-hidden-path', part.hiddenPath || stats.hiddenPath], ['data-hidden-text', part.hiddenText || stats.hiddenText]];
+// A chart drawn from another app's records, with its own Copy, Download and Fullscreen (the shell puts them under its heading).
+const chartAttrs = (chart) => [['data-chart-title', chart.title], ['data-kind', chart.kind], ['data-date', chart.date], ['data-bucket', chart.bucket], ['data-group', chart.group], ['data-sum', chart.sum], ['data-top', chart.top]];
+const recordChart = (id, attrs) => `<div class="chart-block">${chartActions(id)}<div data-chart ${toAttrs(attrs)}></div></div>`;
 // What one part of an app's tab shows: its records, or its numbers and charts.
 const tabBody = (tab) => {
   const { r } = tab;
@@ -252,8 +255,7 @@ const tabBody = (tab) => {
     parts.push(`<div data-key-numbers ${attrs}></div>`);
   }
   if (c.charts && c.charts.length) {
-    const cards = c.charts.map((chart) => `<div data-chart ${toAttrs([...dataAttrs(r, c, chart), ['data-chart-lib', '../vendor/chart.min.js'], ['data-chart-title', chart.title], ['data-kind', chart.kind],
-      ['data-date', chart.date], ['data-bucket', chart.bucket], ['data-group', chart.group], ['data-sum', chart.sum], ['data-top', chart.top], ['data-empty-text', c.emptyText]])}></div>`).join('');
+    const cards = c.charts.map((chart, i) => recordChart(`${r.home.id}-chart-${i + 1}`, [...dataAttrs(r, c, chart), ...chartAttrs(chart), ['data-empty-text', c.emptyText]])).join('');
     parts.push(`<div class="mm-stats-grid">${cards}</div>`);
   }
   return parts.join('');
@@ -284,8 +286,7 @@ function appDashParts(related) {
     } else inner = `<p><a href="${esc(r.home.href)}">${esc(r.text)}</a></p>`;
     // The first chart of the app's Stats sits above its records; hidden when there is nothing to draw.
     const sc = r.stats && r.stats.cfg;
-    const lead = sc && sc.charts && sc.charts.length ? `<div class="mm-stats-grid"><div data-chart ${toAttrs([...dataAttrs(r, sc, sc.charts[0]), ['data-chart-lib', '../vendor/chart.min.js'], ['data-chart-title', sc.charts[0].title], ['data-kind', sc.charts[0].kind],
-      ['data-date', sc.charts[0].date], ['data-bucket', sc.charts[0].bucket], ['data-group', sc.charts[0].group], ['data-sum', sc.charts[0].sum], ['data-top', sc.charts[0].top], ['data-hide-empty', '']])}></div></div>` : '';
+    const lead = sc && sc.charts && sc.charts.length ? `<div class="mm-stats-grid">${recordChart(`dash-${id}-chart`, [...dataAttrs(r, sc, sc.charts[0]), ...chartAttrs(sc.charts[0]), ['data-hide-empty', '']])}</div>` : '';
     dashParts.push(`<section class="org-dash" aria-labelledby="dash-${esc(id)}"><h2 id="dash-${esc(id)}">${esc(r.home.label)}</h2>${lead}${inner}${more(id, r.home.label)}</section>`);
   }
   return dashParts;
