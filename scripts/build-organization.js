@@ -15,6 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const budget = require('./budget-data');
+const { site } = require('./sites');
 const { actions, chartActions, jsonBlock } = require('./page-actions');
 const { marinCards } = require('../vendor/marinos/card.js');
 const { metaDescription, appDescription } = require('../vendor/marinos/description.js');
@@ -195,7 +196,7 @@ function relatedLinks(o, own) {
     if (!value) continue;
     if (app.onlyValuesMatching && !new RegExp(app.onlyValuesMatching).test(value)) continue;
     if (app.onlyValuesIn && !readJson(app.onlyValuesIn).includes(value)) continue;
-    const root = LOCAL ? app.local : app.base;
+    const root = LOCAL ? app.local : site(app.site);
     const hrefFor = (cfg) => root + (cfg && cfg.useParam === false && !cfg.query ? '' : '?' + new URLSearchParams({ ...((cfg && cfg.query) || {}), ...(cfg && cfg.useParam === false ? {} : { [app.param]: (app.includeChildren ? values : [value]).join(',') }) }).toString());
     // An app that includes divisions (Mentions) also reads the files of the bodies under this one.
     const values = [value];
@@ -482,7 +483,7 @@ function programPage(p) {
 // Marin Census shows: one table for each topic, the same measures in the same order (topics.json, kept in marin-data), each
 // with its margin of error and what it is out of, and a value the Census does not give as "Not available" with its reason.
 // Nothing is rounded or calculated here beyond showing the published number.
-const CENSUS_URL = 'https://marincountygov.github.io/marin-census/';
+const CENSUS_URL = site('marin-census');
 function loadCensus() {
   const dir = path.join(budget.dataDir(), 'statistics');
   const files = ['variables.jsonld', 'datasets.jsonld', 'topics.json', path.join('observations', 'acs-2024-5yr', 'county.jsonld'), path.join('observations', 'acs-2024-5yr', 'places.jsonld')];
