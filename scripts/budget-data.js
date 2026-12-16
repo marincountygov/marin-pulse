@@ -12,7 +12,8 @@ const path = require('path');
 // The budget data is read from marin-data (next to this repository). The Budget pages themselves are in Marin Budget.
 let DIR = process.env.MARIN_DATA_OUTPUT || path.join(__dirname, '..', '..', 'marin-data', 'output');
 const FILES = ['budgets.jsonld', 'budget-lines.jsonld', path.join('source', 'budget-display.json')];
-const BUDGET_SITE = 'https://marincountygov.github.io/marin-budget/';
+const { site } = require('./sites');
+const BUDGET_SITE = site('marin-budget');
 const BUDGET_LINES_URL = BUDGET_SITE + 'budget/data/budget-lines.jsonld';
 
 const bd_fte = (v) => v.toFixed(2);

@@ -53,6 +53,7 @@ def visible_text(html: str) -> str:
     return "".join(parser.parts)
 
 ROOT = Path(__file__).resolve().parents[1]
+SITES = {site["id"]: site["url"] for site in json.loads((ROOT / "vendor/marinos/sites.json").read_text(encoding="utf-8"))}  # the catalog copy the shell ships
 
 
 def action_groups(text):
@@ -344,7 +345,7 @@ class PageTests(unittest.TestCase):
 
     def test_budget_tabs_read_marin_data_and_link_to_marin_budget(self):
         # The Budget pages are in Marin Budget: the figures on a Budget tab come from marin-data, and its links are absolute.
-        site = "https://marincountygov.github.io/marin-budget/"
+        site = SITES["marin-budget"]
         sheriff = (ROOT / "organization/sheriff.html").read_text(encoding="utf-8")
         self.assertRegex(sheriff, rf'<a class="app-out-link" href="{re.escape(site)}budget/accounting/departments/\d+\.html">')
         self.assertNotIn('id="budget-fy2025-26"', sheriff)
@@ -484,7 +485,7 @@ class PageTests(unittest.TestCase):
             self.assertIn("American Community Survey 5-year estimates, 2020\u20132024", census)
             source = re.search(r"<p>Source: (.*?)</p>", census).group(1)
             self.assertNotRegex(source, r"(?i)margin of error|confidence")
-            self.assertIn(f'href="https://marincountygov.github.io/marin-census/?place={page.stem}"', census)
+            self.assertIn(f'href="{SITES["marin-census"]}?place={page.stem}"', census)
             self.assertNotIn("<dl", census, "the statistics are tables, not a list of facts")
         self.assertNotIn("census-heading", (ROOT / "places/marin-district-3.html").read_text(encoding="utf-8"))
         self.assertNotIn("census-heading", (ROOT / "places/civic-center.html").read_text(encoding="utf-8"))

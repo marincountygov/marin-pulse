@@ -2,7 +2,7 @@
   "apps": [
     {
       "id": "mentions",
-      "base": "https://marincountygov.github.io/marin-mentions/",
+      "site": "marin-mentions",
       "local": "http://localhost:8012/",
       "param": "monitors",
       "value": "identifier:local:marin-mentions-monitor-id",

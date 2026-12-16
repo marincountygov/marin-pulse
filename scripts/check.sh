@@ -46,6 +46,8 @@ python3 "$ROOT_DIR/vendor/marinos/audit-actions.py" "$ROOT_DIR" --fail
 python3 "$ROOT_DIR/vendor/marinos/audit-descriptions.py" "$ROOT_DIR" --fail
 # No chart library: the shell draws every chart (App Shell 3.13.0).
 python3 "$ROOT_DIR/vendor/marinos/audit-charts.py" "$ROOT_DIR" --fail
+# Every MarinOS address comes from the catalog (App Shell 3.14.0); this lists one written by hand and must list nothing.
+python3 "$ROOT_DIR/vendor/marinos/audit-hosts.py" "$ROOT_DIR" --fail
 # Search comes from <marin-search> (App Shell 2.26.0); this lists search code of the app's own and must list nothing.
 python3 "$ROOT_DIR/vendor/marinos/audit-search.py" "$ROOT_DIR" --fail
 # Card styles come from Marin UI (1.42.0); this lists copies and redrawn card surfaces and must list nothing.
@@ -69,6 +71,7 @@ if command -v node >/dev/null 2>&1; then
   node --check "$ROOT_DIR/scripts/build-organization.js"
   node --check "$ROOT_DIR/scripts/clean-text.js"
   node --check "$ROOT_DIR/scripts/budget-data.js"
+  node --check "$ROOT_DIR/scripts/sites.js"
   node --test "$ROOT_DIR/tests/clean-text.test.js" "$ROOT_DIR/tests/budget-data.test.js"
   python3 "$ROOT_DIR/tests/test_generated.py"
 else
