@@ -50,6 +50,10 @@ A place's Census tab shows what the place's page in Marin Census shows: one tabl
 
 The files in `organization/data/` are copies. `marin-data.lock` names the marin-data commit this app last used, and the Data sync workflow pushes a `data-sync` branch when marin-data changes. See marin-data's README.
 
+## Home screen
+
+The app can be added to a phone's, tablet's or computer's home screen, where it opens in its own window. After one visit with a connection, its pages open offline, and a notice says what needs a connection. It comes from the shared App Shell (`pwa:` in `marin.yml`).
+
 ## Security
 
 Marin Pulse follows the [MarinOS security standard](https://github.com/marincountygov/marin-digital-standards/blob/main/security/standard.md). See [`SECURITY.md`](SECURITY.md) to report an issue, or the app's own `#security` section for a plain-language summary.
