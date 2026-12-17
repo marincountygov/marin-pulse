@@ -11,9 +11,13 @@ project:
   test: false
 
 platform:
-  shell: 3.15.0
+  shell: 3.16.2
   catalog-built: organization/*.html places/*.html programs/*.html people/*.html events/*.html projects/*.html service-areas/*.html
   template: manual
+
+pwa:
+  install: true
+  offline: shell
 
 deployment:
   target: github-pages
