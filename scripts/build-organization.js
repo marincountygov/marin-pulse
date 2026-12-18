@@ -834,7 +834,7 @@ for (const p of programs) {
 console.log(`Wrote organization/index.html, ${orgs.length - areas.length} organization pages, ${areas.length} service areas, ${programs.length} programs, ${places.length} places, ${projects.length} projects, ${listedPeople.length} people and ${events.length} events.`);
 
 
-// ---- Wrapped: a team's year in numbers (marin-pulse/plans/WRAPPED-PLAN.md) ----------------------------------------
+// ---- Wrapped: a team's year in numbers ----------------------------------------
 // One file per team per year in wrapped/data/, copied from marin-data's wrapped/ (never edit the copies). Each becomes wrapped/<id>.html: every slide as a card (Marin UI's
 // Wrapped slide), a Fullscreen button, and the App Shell's slide show ([data-slides]), opened by clicking a card.
 // wrapped/index.html shows each Wrapped's first card, linked to its page. Words and numbers come from the file as given.
