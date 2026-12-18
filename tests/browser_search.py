@@ -101,7 +101,7 @@ def run(page, base):
     # A list that does not load says so, and Try again reads it.
     page.route("**/data/search-index.json", lambda r: r.fulfill(status=500, body=""))
     page.goto(f"{base}search.html?q=novato")
-    wait_until(page, "document.querySelector('marin-search marin-results .results-line')?.innerText.trim() === 'Search could not load.'")
+    wait_until(page, "document.querySelector('marin-search marin-results .results-line')?.innerText.trim() === \"Couldn't load search.\"")
     page.unroute("**/data/search-index.json")
     page.get_by_role("button", name="Try again").click()
     require(searched(page, "novato") > 0, "Try again brings the results")
