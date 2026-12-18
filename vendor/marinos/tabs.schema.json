@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/marincountygov/marin-ui/blob/main/schemas/tabs.schema.json",
+  "title": "MarinOS tab lists",
+  "description": "An app's tab lists, in tabs.json: each list's tabs in the order they show. build-text.py draws each list between <!-- BEGIN generated tabs: list-id --> and <!-- END generated tabs --> as a .tab-list of .tab-button tabs (id tab-{id}, controlling panel-{id}); the app writes one panel per tab (id panel-{id}, role tabpanel). The shell switches panels, keeps one tab in the Tab order and moves between tabs with the arrow keys. Words come from the word lists by key, so a tab's name is translated with the rest.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "lists"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "lists": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/list"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "a lowercase id with hyphens"
+    },
+    "textKey": {
+      "type": "string",
+      "pattern": "^(tabs|action)(\\.[a-z][a-zA-Z0-9]*)+$",
+      "description": "a key in the app's text.json (tabs.*), never the words themselves"
+    },
+    "list": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "tabs"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "$ref": "#/$defs/textKey",
+          "description": "the key of the list's name, read by screen readers (aria-label): what the tabs choose between"
+        },
+        "tabs": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 7,
+          "items": {
+            "$ref": "#/$defs/tab"
+          },
+          "description": "two to seven tabs; the first is chosen when the page opens unless another says selected"
+        }
+      }
+    },
+    "tab": {
+      "type": "object",
+      "required": [
+        "id",
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "text": {
+          "$ref": "#/$defs/textKey",
+          "description": "the key of the tab's name"
+        },
+        "icon": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "description": "a Lucide icon the shell has, drawn before the name"
+        },
+        "selected": {
+          "const": true,
+          "description": "this tab is chosen when the page opens (at most one per list)"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "legislative-affairs-2026",
+  "subject": "https://marincountygov.github.io/marin-data/id/program/county-executive-legislative-and-intergovernmental-affairs",
+  "name": "Legislative Affairs",
+  "year": 2026,
+  "title": "Legislative Affairs Wrapped",
+  "description": "Our year in policy, by the numbers.",
+  "updated": "2026-12-17",
+  "source": { "text": "Provided by Legislative and Intergovernmental Affairs", "url": null },
+  "closing": "See you in 2027.",
+  "hashtag": "#LegislativeAffairsWrapped",
+  "slides": [
+    { "id": "intro", "type": "intro", "theme": "primary", "icon": "landmark", "headline": "Legislative Affairs Wrapped", "mark": "Wrapped", "text": "Our year in policy, by the numbers." },
+    { "id": "comment-letters", "type": "metric", "theme": "warm", "icon": "mail", "headline": "We had a lot to say.",
+      "metrics": [{ "display": "40+", "label": "comment letters sent" }] },
+    { "id": "meetings", "type": "metric", "theme": "earth", "icon": "calendar-days", "headline": "Calendars: full.",
+      "metrics": [{ "display": "38", "label": "(scheduled) meetings with state/federal officials and their staff" }] },
+    { "id": "earmarks", "type": "metric", "theme": "accent", "icon": "landmark", "headline": "Bringing it home.",
+      "metrics": [{ "display": "$4.9 million", "label": "in state and federal earmarks" }] },
+    { "id": "bills", "type": "comparison", "theme": "neutral", "icon": "scroll-text", "headline": "Pen meets paper.", "layout": "lead",
+      "metrics": [{ "display": "10", "label": "bills we supported were signed into law" }, { "display": "3", "label": "…and 3 that we opposed weren't" }],
+      "summary": { "display": "10", "label": "bills we supported were signed into law, and 3 that we opposed weren't" } },
+    { "id": "reports", "type": "comparison", "theme": "coral", "icon": "presentation", "headline": "Research it. Write it. Present it.",
+      "metrics": [{ "display": "15", "label": "staff reports" }, { "display": "12", "label": "presentations to the Board of Supervisors" }],
+      "summary": { "display": "15 + 12", "label": "staff reports and presentations to the Board of Supervisors" } },
+    { "id": "cemetery", "type": "metric", "theme": "primary", "icon": "heart", "headline": "And the one closest to our hearts…", "markAll": true,
+      "metrics": [{ "display": "1", "label": "cemetery we care about" }] },
+    { "id": "summary", "type": "summary", "theme": "primary", "icon": "circle-check", "headline": "That's a wrap.", "mark": "wrap.",
+      "highlightSlideIds": ["comment-letters", "meetings", "earmarks", "bills", "reports"] }
+  ]
+}

@@ -42,7 +42,7 @@ def kind_of(value) -> str:
 
 
 def validate(schema: dict, value, root: dict, path: str = "") -> list[str]:
-    """The part of JSON Schema that filter-panel.schema.json and home.schema.json use. Returns one message for each problem."""
+    """The part of JSON Schema that Marin UI's schemas use (filter-panel, home, text, tabs, form). One message for each problem."""
     schema = resolve(schema, root)
     where = path or "(top)"
     found: list[str] = []
@@ -70,14 +70,22 @@ def validate(schema: dict, value, root: dict, path: str = "") -> list[str]:
         for index, item in enumerate(value):
             if "items" in schema:
                 found += validate(schema["items"], item, root, f"{path}[{index}]")
+    for part in schema.get("allOf", []):
+        found += validate(part, value, root, path)
     if isinstance(value, dict):
         for name in schema.get("required", []):
             if name not in value:
                 found.append(f"{where}: \"{name}\" is required")
+        if len(value) < schema.get("minProperties", 0):
+            found.append(f"{where}: must not be empty")
         props = schema.get("properties", {})
+        patterns = schema.get("patternProperties", {})
         for name, item in value.items():
+            at = f"{path}.{name}" if path else name
             if name in props:
-                found += validate(props[name], item, root, f"{path}.{name}" if path else name)
+                found += validate(props[name], item, root, at)
+            elif any(re.search(key, name) for key in patterns):
+                found += validate(patterns[next(key for key in patterns if re.search(key, name))], item, root, at)
             elif schema.get("additionalProperties") is False:
                 found.append(f"{where}: \"{name}\" is not allowed here")
         if "if" in schema:
@@ -94,7 +102,11 @@ def validate(schema: dict, value, root: dict, path: str = "") -> list[str]:
             found.append(f"{where}: type \"{value.get('type')}\" is not one of " + ", ".join(b["properties"]["type"]["const"] for b in branches))
         else:
             passing = [b for b in branches if not validate(b, value, root, path)]
-            if len(passing) != 1:
+            # A branch of the same kind (text or object) says what is wrong, more plainly than "no shape matches".
+            same = [b for b in branches if resolve(b, root).get("type") == kind_of(value)]
+            if not passing and len(same) == 1:
+                found += validate(same[0], value, root, path)
+            elif len(passing) != 1:
                 found.append(f"{where}: does not match exactly one of the allowed shapes")
     return found
 

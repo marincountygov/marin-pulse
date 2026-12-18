@@ -128,7 +128,7 @@ const childHeading = (kids) => {
   return kinds.length === 1 ? PLURAL_LABEL[typeLabel(kids[0])] || 'Sub-agencies' : 'Sub-agencies';
 };
 
-const { ICON_APP, ICON_BUILDING } = require('./icons');
+const { ICON_APP, ICON_BUILDING, WRAPPED_ICONS } = require('./icons');
 const FAVICON = "<link rel=\"icon\" type=\"image/svg+xml\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23000'/%3E%3Cg fill='none' stroke='%23e5b53b' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round' transform='translate(9,9) scale(1.25)'%3E" + ICON_BUILDING.replace(/</g, '%3C').replace(/>/g, '%3E').replace(/"/g, "'") + "%3C/g%3E%3C/svg%3E\">";
 
 // The description of each collection, the same words as its card on the home page (home.json). An index page uses it as its
@@ -833,5 +833,96 @@ for (const p of programs) {
 }
 console.log(`Wrote organization/index.html, ${orgs.length - areas.length} organization pages, ${areas.length} service areas, ${programs.length} programs, ${places.length} places, ${projects.length} projects, ${listedPeople.length} people and ${events.length} events.`);
 
-// Every page carries the content and referrer policy from security.json; write it onto the pages just built.
+
+// ---- Wrapped: a team's year in numbers (marin-pulse/plans/WRAPPED-PLAN.md) ----------------------------------------
+// One file per team per year in wrapped/data/. Each becomes wrapped/<id>.html: every slide as a card (Marin UI's
+// Wrapped slide), a Fullscreen button, and the App Shell's slide show ([data-slides]), opened by clicking a card.
+// wrapped/index.html shows each Wrapped's first card, linked to its page. Words and numbers come from the file as given.
+const WRAPPED = path.join(ROOT, 'wrapped');
+const wrappedIcon = (name) => {
+  const markup = WRAPPED_ICONS[name];
+  if (!markup) throw new Error(`Wrapped icon ${name} is not in scripts/icons.js`);
+  return `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${markup}</svg>`;
+};
+const WRAPPED_THEMES = new Set(['primary', 'secondary', 'accent', 'neutral', 'warm', 'earth', 'coral']);
+// A heading with one marked word or phrase ("Wrapped", "wrap."), or all of it marked.
+const wrappedHeading = (s) => {
+  if (s.markAll) return `<span class="wrapped-slide__mark">${esc(s.headline)}</span>`;
+  if (s.mark && s.headline.endsWith(s.mark)) return `${esc(s.headline.slice(0, -s.mark.length))}<span class="wrapped-slide__mark">${esc(s.mark)}</span>`;
+  return esc(s.headline);
+};
+// "$4.9 million": the number, then its unit on a line of its own. Four characters or more is a long number.
+const wrappedNumber = (display) => {
+  const [num, ...unit] = display.split(' ');
+  const size = num.length >= 4 ? ' data-wrapped-size="long"' : '';
+  return `<span class="wrapped-slide__number"${size}>${esc(num)}${unit.length ? ` <span class="wrapped-slide__unit">${esc(unit.join(' '))}</span>` : ''}</span>`;
+};
+const wrappedMetric = (m, tag) => `<${tag} class="wrapped-slide__metric">${wrappedNumber(m.display)} <span class="wrapped-slide__label">${esc(m.label)}</span></${tag}>`;
+
+function wrappedSlide(w, s, counted, open) {
+  if (!WRAPPED_THEMES.has(s.theme)) throw new Error(`${w.id}: slide ${s.id} has an unknown theme ${s.theme}`);
+  const n = counted.indexOf(s);
+  const pill = n >= 0 ? `${String(n + 1).padStart(2, '0')} / ${String(counted.length).padStart(2, '0')}` : String(w.year);
+  const eyebrow = n >= 0 ? w.title : w.name;
+  const top = `<div class="wrapped-slide__top"><p class="wrapped-slide__eyebrow">${esc(eyebrow)}</p><p class="wrapped-slide__pill${n >= 0 ? ' wrapped-slide__count' : ''}">${esc(pill)}</p></div>`;
+  const art = s.type === 'summary' ? '' : `<span class="wrapped-slide__art" aria-hidden="true">${wrappedIcon(s.icon)}</span>`;
+  let content = '';
+  if (s.type === 'intro') content = `<p class="wrapped-slide__text">${esc(s.text || w.description)}</p>`;
+  else if (s.type === 'metric') content = wrappedMetric(s.metrics[0], 'p');
+  else if (s.type === 'comparison') content = `<ul class="wrapped-slide__metrics${s.layout === 'lead' ? ' wrapped-slide__metrics--lead' : ''}">${s.metrics.map((m) => wrappedMetric(m, 'li')).join('')}</ul>`;
+  else if (s.type === 'summary') {
+    const tiles = s.highlightSlideIds.map((id) => {
+      const h = w.slides.find((x) => x.id === id);
+      if (!h || !h.metrics) throw new Error(`${w.id}: summary names ${id}, which is not a metric or comparison slide`);
+      const m = h.summary || h.metrics[0];
+      return `<li class="wrapped-slide__tile" data-wrapped-theme="${h.theme}"><strong>${esc(m.display)}</strong> <span>${esc(m.label)}</span></li>`;
+    });
+    tiles.push(`<li class="wrapped-slide__tile wrapped-slide__tile--closing" data-wrapped-theme="${s.theme}"><strong>${esc(w.closing)}</strong> <span>${esc(w.hashtag)}</span></li>`);
+    content = `<ul class="wrapped-slide__tiles">${tiles.join('')}</ul>`;
+  }
+  return `<section class="wrapped-slide" id="${esc(s.id)}" data-wrapped-type="${s.type}" data-wrapped-theme="${s.theme}" aria-labelledby="${esc(s.id)}-title">` +
+    `<h2 id="${esc(s.id)}-title">${wrappedHeading(s)}</h2>${top}${art}${content}${open(s)}</section>`;
+}
+
+const wrappedFiles = fs.existsSync(path.join(WRAPPED, 'data'))
+  ? fs.readdirSync(path.join(WRAPPED, 'data')).filter((f) => f.endsWith('.json')).sort()
+    .map((f) => { const w = JSON.parse(fs.readFileSync(path.join(WRAPPED, 'data', f), 'utf8')); if (`${w.id}.json` !== f) throw new Error(`wrapped/data/${f}: its id is ${w.id}`); return w; })
+  : [];
+const countedSlides = (w) => w.slides.filter((s) => s.type === 'metric' || s.type === 'comparison');
+
+function wrappedPage(w) {
+  const counted = countedSlides(w);
+  const subject = programs.find((p) => p['@id'] === w.subject) || orgs.find((o) => o['@id'] === w.subject);
+  if (!subject) throw new Error(`${w.id}: subject ${w.subject} is not a Pulse program or organization`);
+  const subjectUrl = rel('wrapped', subject['@type'] === 'Program' ? programUrl(subject) : urlOf(subject));
+  const open = (s) => `<button type="button" class="wrapped-slide__open" data-slides-start aria-label="Fullscreen: ${esc(s.headline)}" title="Fullscreen" hidden>${wrappedIcon('maximize')}</button>`;
+  const source = w.source.url ? `<a href="${esc(w.source.url)}">${esc(w.source.text)}</a>` : esc(w.source.text);
+  const body = `<section class="hero"><h1>${esc(w.title)} ${esc(String(w.year))}</h1><p class="lede">${esc(w.description)}</p>${actions(w.id, '#main')}` +
+    `<p><a href="${esc(subjectUrl)}">${esc(subject.name)}</a></p>` +
+    `<p><button type="button" class="primary" data-slides-open="slides" data-icon="maximize" hidden>Fullscreen</button></p></section>` +
+    `<div class="wrapped-grid" id="slides" data-slides data-slides-name="${esc(w.title)}">${w.slides.map((s) => wrappedSlide(w, s, counted, open)).join('')}</div>` +
+    `<section class="section" aria-labelledby="source"><h2 id="source">Source</h2><p>${source}</p></section>`;
+  return shell(`${w.title} ${w.year}`, w.description, body);
+}
+
+function wrappedIndex() {
+  // Each Wrapped's first card, newest year first, then by name; the whole card links to its page.
+  const list = [...wrappedFiles].sort((a, b) => b.year - a.year || a.name.localeCompare(b.name));
+  const cards = list.map((w) => {
+    const first = w.slides[0];
+    const link = () => `<a class="wrapped-slide__open" href="${esc(w.id)}.html" aria-label="${esc(`${w.title} ${w.year}`)}"></a>`;
+    return wrappedSlide(w, first, countedSlides(w), link);
+  }).join('');
+  const body = `<section class="hero"><h1>Wrapped</h1>${lede('wrapped')}${actions('wrapped', '#main')}</section><div class="wrapped-grid">${cards}</div>`;
+  return shell('Wrapped', describe('wrapped'), body);
+}
+
+if (wrappedFiles.length) {
+  fs.writeFileSync(path.join(WRAPPED, 'styles.css'), '@import url("../organization/styles.css");\n');
+  fs.writeFileSync(path.join(WRAPPED, 'index.html'), wrappedIndex());
+  for (const w of wrappedFiles) fs.writeFileSync(path.join(WRAPPED, `${w.id}.html`), wrappedPage(w));
+}
+
+// Every page carries the content and referrer policy from security.json; write it onto the pages just built, last,
+// so the Wrapped pages have it too.
 require('child_process').execFileSync('python3', [require('path').join(__dirname, 'sync-security-meta.py'), '--write'], { stdio: 'inherit' });

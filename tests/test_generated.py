@@ -538,7 +538,7 @@ class PageTests(unittest.TestCase):
 
     def test_home_cards_come_from_home_json_in_order(self):
         cards = json.loads((ROOT / "home.json").read_text(encoding="utf-8"))["cards"]
-        self.assertEqual([c["id"] for c in cards], ["organization", "places", "service-areas", "projects", "people", "events"])
+        self.assertEqual([c["id"] for c in cards], ["organization", "places", "service-areas", "projects", "people", "events", "wrapped"])
         home = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertEqual(re.findall(r'app-card__title"><a href="([^"]+)">', home), [c["href"] for c in cards])
 

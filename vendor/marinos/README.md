@@ -1,6 +1,6 @@
-# Marin App Shell 3.17.0
+# Marin App Shell 3.19.0
 
-Pinned Marin UI baseline: 2.6.1.
+Pinned Marin UI baseline: 2.8.0.
 
 This directory is generated. Do not edit files inside an application. Load
 `marinos.css` before app CSS and deferred `marinos.js` before app JavaScript.
@@ -34,4 +34,4 @@ geometry, so icon rendering requires no extra runtime request.
 
 `manifest.json` records release/file hashes and managed companion assets.
 `brand-source.json` records the reviewed input provenance. Set the app's
-`platform.shell` to `3.17.0` and validate before publishing.
+`platform.shell` to `3.19.0` and validate before publishing.

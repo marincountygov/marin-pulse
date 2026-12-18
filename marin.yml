@@ -11,8 +11,8 @@ project:
   test: false
 
 platform:
-  shell: 3.17.0
-  catalog-built: organization/*.html places/*.html programs/*.html people/*.html events/*.html projects/*.html service-areas/*.html
+  shell: 3.19.0
+  catalog-built: organization/*.html places/*.html programs/*.html people/*.html events/*.html projects/*.html service-areas/*.html wrapped/*.html
   template: manual
 
 pwa:
