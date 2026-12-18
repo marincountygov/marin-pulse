@@ -835,7 +835,7 @@ console.log(`Wrote organization/index.html, ${orgs.length - areas.length} organi
 
 
 // ---- Wrapped: a team's year in numbers (marin-pulse/plans/WRAPPED-PLAN.md) ----------------------------------------
-// One file per team per year in wrapped/data/. Each becomes wrapped/<id>.html: every slide as a card (Marin UI's
+// One file per team per year in wrapped/data/, copied from marin-data's wrapped/ (never edit the copies). Each becomes wrapped/<id>.html: every slide as a card (Marin UI's
 // Wrapped slide), a Fullscreen button, and the App Shell's slide show ([data-slides]), opened by clicking a card.
 // wrapped/index.html shows each Wrapped's first card, linked to its page. Words and numbers come from the file as given.
 const WRAPPED = path.join(ROOT, 'wrapped');

@@ -195,9 +195,9 @@ No `accessibleSummary` field: the card's real text already says everything, so a
 
 1. marin-ui: icons, Wrapped slide docs and CSS, contrast pairs. Release.
 2. marin-app-shell: `[data-slides]` component, audit, fixture test. Release with the new marin-ui.
-3. marin-data: schema, Legislative Affairs file (draft), check, consumers entry.
+3. marin-data: schema, Legislative Affairs file, check, consumers entry. Done: the file has no `status`, because the first one went live before sign-off.
 4. marin-pulse: move onto the new shell; generator, pages, home card, program page link, tests, docs. Preview with `--drafts`.
-5. Legislative Affairs signs off on the numbers; set `status` to `published` in marin-data; sync and rebuild Pulse.
+5. Legislative Affairs signs off on the numbers. Any fix goes in marin-data's file; Pulse picks it up on its next Data sync.
 
 ## 11. Tests
 
