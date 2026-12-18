@@ -91,6 +91,40 @@
   --app-chart-5: var(--marin-red);
   --app-chart-6: var(--marin-dark-gray);
 
+  /* Wrapped slides (a team's year in numbers): seven themes, each a background, the color of every word on it, and a
+     mark color for a highlighted word, a pill and the shapes. Wrapped slides only (marin-digital-standards/brand/color.md,
+     "Wrapped palette"). scripts/check-contrast.js checks each pair. */
+  /* The Wrapped palette: each County color made brighter on the same hue, with words in a deep navy from Marin Blue's
+     hue. Bright colors cannot carry white text, so they carry the navy: Sky 6.8:1, Sunshine 10.7:1, Coral 6.8:1,
+     Lime 11.2:1, Tangerine 7.4:1. The dark card is the navy itself, with white words (17.4:1) and Lime marks (11.2:1). */
+  --app-wrapped-ink: #0b1b2e;
+  --app-wrapped-sky: #45a8f7;
+  --app-wrapped-sunshine: #ffc21a;
+  --app-wrapped-coral: #ff7a5c;
+  --app-wrapped-lime: #c5dc09;
+  --app-wrapped-tangerine: #ff8a1f;
+  --app-wrapped-primary-bg: var(--app-wrapped-ink);
+  --app-wrapped-primary-text: #ffffff;
+  --app-wrapped-primary-mark: var(--app-wrapped-lime);
+  --app-wrapped-secondary-bg: var(--app-wrapped-sunshine);
+  --app-wrapped-secondary-text: var(--app-wrapped-ink);
+  --app-wrapped-secondary-mark: var(--app-wrapped-ink);
+  --app-wrapped-accent-bg: var(--app-wrapped-sky);
+  --app-wrapped-accent-text: var(--app-wrapped-ink);
+  --app-wrapped-accent-mark: var(--app-wrapped-ink);
+  --app-wrapped-neutral-bg: var(--app-surface);
+  --app-wrapped-neutral-text: var(--app-text);
+  --app-wrapped-neutral-mark: var(--app-link);
+  --app-wrapped-warm-bg: var(--app-wrapped-tangerine);
+  --app-wrapped-warm-text: var(--app-wrapped-ink);
+  --app-wrapped-warm-mark: var(--app-wrapped-ink);
+  --app-wrapped-earth-bg: var(--app-wrapped-lime);
+  --app-wrapped-earth-text: var(--app-wrapped-ink);
+  --app-wrapped-earth-mark: var(--app-wrapped-ink);
+  --app-wrapped-coral-bg: var(--app-wrapped-coral);
+  --app-wrapped-coral-text: var(--app-wrapped-ink);
+  --app-wrapped-coral-mark: var(--app-wrapped-ink);
+
   --app-font-heading:
     "Jost",
     Arial,
@@ -3058,6 +3092,477 @@ a.tab-button {
   }
 }
 
+/* Wrapped slide: a team's year in numbers, one idea per card (Marin Pulse, Wrapped). It breaks the card rules on
+   purpose: oversized numbers, a theme color and decorative shapes. See docs/components.md, "Wrapped slide". Sizes follow
+   the card's width (container units), so the same card fills a grid column, a phone, or the slide show. */
+.wrapped-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+/* Themes. A summary tile takes a theme of its own the same way. */
+.wrapped-slide,
+.wrapped-slide__tile {
+  --wrapped-bg: var(--app-wrapped-neutral-bg);
+  --wrapped-text: var(--app-wrapped-neutral-text);
+  --wrapped-mark: var(--app-wrapped-neutral-mark);
+  --wrapped-number: var(--app-wrapped-neutral-mark);
+  background: var(--wrapped-bg);
+  color: var(--wrapped-text);
+}
+
+:is(.wrapped-slide, .wrapped-slide__tile)[data-wrapped-theme="primary"] {
+  --wrapped-bg: var(--app-wrapped-primary-bg);
+  --wrapped-text: var(--app-wrapped-primary-text);
+  --wrapped-mark: var(--app-wrapped-primary-mark);
+  --wrapped-number: var(--app-wrapped-primary-text);
+}
+
+:is(.wrapped-slide, .wrapped-slide__tile)[data-wrapped-theme="secondary"] {
+  --wrapped-bg: var(--app-wrapped-secondary-bg);
+  --wrapped-text: var(--app-wrapped-secondary-text);
+  --wrapped-mark: var(--app-wrapped-secondary-mark);
+  --wrapped-number: var(--app-wrapped-secondary-text);
+}
+
+:is(.wrapped-slide, .wrapped-slide__tile)[data-wrapped-theme="accent"] {
+  --wrapped-bg: var(--app-wrapped-accent-bg);
+  --wrapped-text: var(--app-wrapped-accent-text);
+  --wrapped-mark: var(--app-wrapped-accent-mark);
+  --wrapped-number: var(--app-wrapped-accent-text);
+}
+
+:is(.wrapped-slide, .wrapped-slide__tile)[data-wrapped-theme="warm"] {
+  --wrapped-bg: var(--app-wrapped-warm-bg);
+  --wrapped-text: var(--app-wrapped-warm-text);
+  --wrapped-mark: var(--app-wrapped-warm-mark);
+  --wrapped-number: var(--app-wrapped-warm-text);
+}
+
+:is(.wrapped-slide, .wrapped-slide__tile)[data-wrapped-theme="coral"] {
+  --wrapped-bg: var(--app-wrapped-coral-bg);
+  --wrapped-text: var(--app-wrapped-coral-text);
+  --wrapped-mark: var(--app-wrapped-coral-mark);
+  --wrapped-number: var(--app-wrapped-coral-text);
+}
+
+:is(.wrapped-slide, .wrapped-slide__tile)[data-wrapped-theme="earth"] {
+  --wrapped-bg: var(--app-wrapped-earth-bg);
+  --wrapped-text: var(--app-wrapped-earth-text);
+  --wrapped-mark: var(--app-wrapped-earth-mark);
+  --wrapped-number: var(--app-wrapped-earth-text);
+}
+
+/* The card. */
+.wrapped-slide {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  /* Close to square in the grid, taller when its words need it. Not aspect-ratio: with tall words it widens the card
+     past a phone's screen. */
+  min-height: 22rem;
+  margin: 0;
+  padding: 1.5rem;
+  border: 1px solid var(--app-border);
+  border-radius: calc(var(--pico-border-radius) * 3);
+  /* Clips the shapes at the rounded edge without making a scroll container. */
+  overflow: clip;
+  overflow-wrap: break-word;
+  break-inside: avoid;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.wrapped-slide > * {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+}
+
+/* Pico colors p, li and the like itself; every word on a slide is the theme's color. */
+.wrapped-slide :where(p, li, ul, span, strong, small) {
+  color: inherit;
+}
+
+/* A summary tile keeps its own theme's color over the card's. */
+.wrapped-slide .wrapped-slide__tile {
+  color: var(--wrapped-text);
+}
+
+/* The top row: who it is from, and a pill (the year, or "02 / 06"). Drawn first, read after the heading. */
+.wrapped-slide__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  order: -2;
+}
+
+.wrapped-slide__eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.wrapped-slide__pill {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--wrapped-mark);
+  color: var(--wrapped-bg);
+  font-family: var(--app-font-heading);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* The art: the slide's icon, large, in a shape. Pure decoration (aria-hidden); the shape changes from card to card. */
+.wrapped-slide__art {
+  --wrapped-art-size: clamp(4.5rem, 34cqi, 11rem);
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: flex-end;
+  order: -1;
+  width: var(--wrapped-art-size);
+  height: var(--wrapped-art-size);
+  border-radius: 50%;
+  background: var(--wrapped-mark);
+  color: var(--wrapped-bg);
+}
+
+.wrapped-slide__art svg {
+  width: 50%;
+  height: 50%;
+}
+
+.wrapped-slide__art::before {
+  position: absolute;
+  inset: -14%;
+  border: 0.6rem solid var(--wrapped-mark);
+  border-radius: 50%;
+  content: "";
+  opacity: 0.35;
+}
+
+.wrapped-grid > :nth-child(3n + 2) .wrapped-slide__art {
+  border-radius: 22%;
+  transform: rotate(-8deg);
+}
+
+.wrapped-grid > :nth-child(3n + 2) .wrapped-slide__art::before {
+  inset: auto -18% -18% auto;
+  width: 45%;
+  height: 45%;
+  border: 0;
+  border-radius: 50%;
+  background: var(--wrapped-text);
+  opacity: 0.9;
+}
+
+.wrapped-grid > :nth-child(3n) .wrapped-slide__art {
+  background: transparent;
+  border: clamp(0.6rem, 4cqi, 1.25rem) solid var(--wrapped-mark);
+  color: var(--wrapped-text);
+}
+
+.wrapped-grid > :nth-child(3n) .wrapped-slide__art::before {
+  inset: -30% auto auto -30%;
+  width: 40%;
+  height: 40%;
+  border: 0;
+  background: var(--wrapped-mark);
+  opacity: 0.6;
+}
+
+/* The words. The heading and what follows sit at the foot of the card, under the art. */
+.wrapped-slide h2,
+.wrapped-slide__headline {
+  margin: auto 0 0;
+  color: inherit;
+  font-family: var(--app-font-heading);
+  font-size: clamp(1.125rem, 5.5cqi, 1.75rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.wrapped-slide[data-wrapped-type="intro"] h2,
+.wrapped-slide[data-wrapped-type="summary"] h2 {
+  font-size: clamp(2rem, 13cqi, 5.5rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.wrapped-slide[data-wrapped-type="summary"] h2 {
+  margin-top: 0;
+  font-size: clamp(1.75rem, 10cqi, 4rem);
+}
+
+.wrapped-slide__mark {
+  color: var(--wrapped-mark);
+}
+
+.wrapped-slide__metric {
+  margin: 0;
+}
+
+/* The number. Up to three characters ("38", "40+") it is the biggest; data-wrapped-size="long" is for four or more ("$4.9"). */
+.wrapped-slide__number {
+  display: block;
+  color: var(--wrapped-number);
+  font-family: var(--app-font-heading);
+  font-size: clamp(3.5rem, 40cqi, 16rem);
+  font-weight: 700;
+  font-variant-numeric: lining-nums;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+}
+
+.wrapped-slide__number[data-wrapped-size="long"] {
+  font-size: clamp(3rem, 28cqi, 11rem);
+}
+
+/* The unit after a number ("million" in "$4.9 million") drops to its own line in the mark color. */
+.wrapped-slide__unit {
+  display: block;
+  color: var(--wrapped-mark);
+  font-size: 0.45em;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+.wrapped-slide__label {
+  display: block;
+  margin-top: 0.5rem;
+  font-family: var(--app-font-heading);
+  font-size: clamp(1.125rem, 6.5cqi, 2.25rem);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.wrapped-slide__text {
+  font-size: clamp(1rem, 4.5cqi, 1.5rem);
+  line-height: 1.4;
+}
+
+/* Comparison: two numbers side by side, each label under a rule. */
+.wrapped-slide__metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: 1rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wrapped-slide__metrics > li {
+  margin: 0;
+  list-style: none;
+}
+
+.wrapped-slide__metrics .wrapped-slide__number {
+  font-size: clamp(3rem, 26cqi, 10rem);
+}
+
+.wrapped-slide__metrics .wrapped-slide__label {
+  padding-top: 0.5rem;
+  border-top: 3px solid currentColor;
+  font-size: clamp(1rem, 5cqi, 1.75rem);
+}
+
+/* "Lead": the first number is the slide; the others follow on one line each, the number in a badge. */
+.wrapped-slide__metrics--lead {
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+
+.wrapped-slide__metrics--lead .wrapped-slide__metric:first-child .wrapped-slide__number {
+  font-size: clamp(3.5rem, 40cqi, 16rem);
+}
+
+.wrapped-slide__metrics--lead .wrapped-slide__metric:first-child .wrapped-slide__label {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.wrapped-slide__metrics--lead .wrapped-slide__metric + .wrapped-slide__metric {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.wrapped-slide__metrics--lead .wrapped-slide__metric + .wrapped-slide__metric .wrapped-slide__number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--wrapped-mark);
+  color: var(--wrapped-bg);
+  font-size: 1.25rem;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.wrapped-slide__metrics--lead .wrapped-slide__metric + .wrapped-slide__metric .wrapped-slide__label {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: var(--app-font-body);
+  font-size: clamp(0.9375rem, 4cqi, 1.25rem);
+}
+
+/* Summary: one tile per highlighted slide, each in its own theme, and the closing words. */
+.wrapped-slide__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wrapped-slide__tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--wrapped-mark);
+  border-radius: var(--pico-border-radius);
+  list-style: none;
+  /* A tile sizes its number by its own width, so "$4.9 million" fits a narrow tile without breaking a word. */
+  container-type: inline-size;
+}
+
+.wrapped-slide__tile strong {
+  display: block;
+  color: var(--wrapped-number);
+  font-family: var(--app-font-heading);
+  font-size: clamp(1.125rem, 15cqi, 2.5rem);
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.wrapped-slide__tile span {
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.wrapped-slide__tile--closing {
+  justify-content: center;
+}
+
+.wrapped-slide__tile--closing strong {
+  font-size: clamp(1rem, 11cqi, 1.75rem);
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+/* The intro's three stripes along the foot: palette colors, decoration only, with room kept for them. */
+.wrapped-slide[data-wrapped-type="intro"] {
+  padding-bottom: clamp(3.5rem, 18cqi, 6rem);
+}
+
+.wrapped-slide[data-wrapped-type="intro"]::after {
+  position: absolute;
+  right: -10%;
+  bottom: clamp(0.5rem, 4cqi, 1.5rem);
+  left: -10%;
+  height: clamp(2rem, 11cqi, 4rem);
+  background: linear-gradient(var(--app-wrapped-tangerine) 0 40%, transparent 40% 55%, var(--app-wrapped-sky) 55% 80%, transparent 80% 88%, var(--app-wrapped-lime) 88%);
+  content: "";
+  transform: rotate(-6deg);
+}
+
+/* The whole card opens the slide show at that card: one button covers it, named "Fullscreen: <headline>", with the
+   fullscreen icon in its corner. Hidden in the markup; the slide show script shows it, so without JavaScript the grid is
+   the whole page and its words can be selected. */
+.wrapped-slide > .wrapped-slide__open {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0.375rem;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.wrapped-slide > .wrapped-slide__open[hidden] {
+  display: none;
+}
+
+.wrapped-slide__open svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.wrapped-slide > .wrapped-slide__open:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: inherit;
+}
+
+/* The ring is the card's text color, so it is 4.5:1 or more on every theme (the blue ring vanishes on a blue card).
+   The button that covers the card draws it just inside the card's edge, which clips anything outside. */
+.wrapped-slide :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+
+.wrapped-slide > .wrapped-slide__open:focus-visible {
+  outline-offset: -6px;
+}
+
+@media (forced-colors: active) {
+  .wrapped-slide,
+  .wrapped-slide__tile {
+    border-color: CanvasText;
+  }
+
+  .wrapped-slide__pill,
+  .wrapped-slide__metrics--lead .wrapped-slide__metric + .wrapped-slide__metric .wrapped-slide__number {
+    border: 1px solid CanvasText;
+  }
+
+  .wrapped-slide[data-wrapped-type="intro"]::after {
+    display: none;
+  }
+
+  .wrapped-slide > .wrapped-slide__open:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .wrapped-slide :focus-visible {
+    outline-color: Highlight;
+  }
+}
+
 /* Reviewed corrections to the pinned Marin UI 1.19.0 input.
    Remove these only after a reviewed upstream update includes equivalent fixes.
    SVG paint/stroke declarations are removed by build.py's strict adapter so
@@ -3111,7 +3616,7 @@ a.tab-button {
   stroke-linejoin: round;
 }
 
-/* Marin App Shell 3.17.0: component integration only.
+/* Marin App Shell 3.19.0: component integration only.
    General visual rules come from the locked, unmodified Marin UI input. */
 marin-os-banner,
 marin-app-header,
@@ -3851,4 +4356,146 @@ html.has-expanded {
   width: auto;
   min-height: 2.75rem;
   margin: 0;
+}
+
+/* Slide show ([data-slides]): a native modal dialog over the whole screen, one slide at a time. Without JavaScript the
+   slides are the page's own cards and these rules do nothing. */
+html.has-slides {
+  overflow: hidden;
+}
+
+[data-slides-open][hidden],
+[data-slides-start][hidden],
+[data-slides] > section[hidden] {
+  display: none !important;
+}
+
+.slides-show {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--app-bg);
+  color: var(--app-text);
+}
+
+/* Pico centers whatever a dialog holds; the show stretches its bar, stage and buttons across the screen instead. */
+.slides-show[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: 0;
+  backdrop-filter: none;
+}
+
+.slides-show > * {
+  width: 100%;
+}
+
+.slides-show::backdrop {
+  background: var(--app-bg);
+}
+
+.slides-show__bar,
+.slides-show__pager {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+.slides-show__bar {
+  justify-content: space-between;
+}
+
+.slides-show__position {
+  margin: 0;
+  font-weight: 600;
+}
+
+.slides-show__tools {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.slides-show__pager {
+  justify-content: center;
+  padding-bottom: 1rem;
+}
+
+.slides-show__bar button,
+.slides-show__pager button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin: 0;
+}
+
+.slides-show__pager .primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: auto;
+}
+
+.slides-show__pager svg,
+.slides-show__bar svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}
+
+/* The stage scrolls when a slide is taller than the screen (large text, a short window); a finger swipe still works. */
+.slides-show__stage {
+  display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
+  place-items: center;
+  padding: 0 1rem;
+  overflow: auto;
+  touch-action: pan-y;
+}
+
+.slides-show__stage > [data-slides] {
+  display: block;
+  width: 100%;
+  margin: 0;
+}
+
+/* Near square, as big as the screen allows. */
+.slides-show__stage > [data-slides] > section {
+  width: min(100%, max(20rem, calc(100dvh - 10rem)));
+  min-height: max(16rem, calc(100dvh - 10rem));
+  margin: 0 auto;
+}
+
+/* The show moves focus to each slide's heading so a screen reader starts there. A heading is not a control, and the
+   "Slide 3 of 8" line already says where you are, so it draws no ring. */
+.slides-show [data-slides] > section > h2:focus-visible {
+  outline: none;
+}
+
+/* The buttons that start a show sit on the cards; inside the show they would only reopen it. */
+.slides-show [data-slides-start] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .slides-show [data-slides] > .is-current {
+    animation: marin-slide-in 0.25s ease-out;
+  }
+}
+
+@keyframes marin-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
 }

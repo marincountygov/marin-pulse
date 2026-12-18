@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/marincountygov/marin-ui/blob/main/schemas/text.schema.json",
+  "title": "MarinOS word list",
+  "description": "The words a person sees in an app, by key. The shell's list is marin-app-shell/src/text.json; an app's is text.json next to its page, and a translation is a sibling file with the same keys (text.es.json). build-text.py fills the page's data-text places from them and writes them into the page for marinText. Keys are grouped by where the words show: page, tabs, form, action, status, error, empty. See \"Text\" in docs/components.md and marin-digital-standards product-design/schema-first.md.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "lang",
+    "text"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "lang": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+      "description": "the language of the words, as in <html lang>: en, es"
+    },
+    "translationOf": {
+      "type": "string",
+      "pattern": "^text\\.json$",
+      "description": "a translation names the English file it follows"
+    },
+    "text": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "patternProperties": {
+        "^(tabs|action)(\\.[a-z][a-zA-Z0-9]*)+$": {
+          "$ref": "#/$defs/labelEntry"
+        },
+        "^form(\\.[a-z][a-zA-Z0-9]*)*\\.(label|legend|button)$": {
+          "$ref": "#/$defs/labelEntry"
+        },
+        "^(page|form|status|error|empty)(\\.[a-z][a-zA-Z0-9]*)+$": {
+          "$ref": "#/$defs/entry"
+        }
+      },
+      "description": "Keys like status.filtersReset: the group, then one or more lowerCamel parts."
+    }
+  },
+  "$defs": {
+    "words": {
+      "type": "string",
+      "minLength": 1,
+      "allOf": [
+        {
+          "not": {
+            "pattern": "County of Marin"
+          },
+          "description": "Marin County or the County, not County of Marin (marin-digital-standards content-design/interface-writing.md)"
+        },
+        {
+          "not": {
+            "pattern": "[🀀-🫿☀-➿️]"
+          },
+          "description": "no emoji"
+        },
+        {
+          "not": {
+            "pattern": "^\\s|\\s$|  "
+          },
+          "description": "no space at the start or end, and no double space"
+        }
+      ],
+      "description": "Words a person sees. A {slot} is filled when the words are used: {app} is the app's name."
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "allOf": [
+        {
+          "$ref": "#/$defs/words"
+        },
+        {
+          "not": {
+            "pattern": "[^.]\\.$"
+          },
+          "description": "a label or button has no period at the end"
+        },
+        {
+          "not": {
+            "pattern": "\\b[Vv]iew\\b"
+          },
+          "description": "a label says what it opens, never \"view\""
+        }
+      ],
+      "description": "A label, a tab or a button: short, sentence case, no period at the end, never \"view\"."
+    },
+    "entry": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/words"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "text": {
+              "$ref": "#/$defs/words"
+            },
+            "zero": {
+              "$ref": "#/$defs/words"
+            },
+            "one": {
+              "$ref": "#/$defs/words"
+            },
+            "two": {
+              "$ref": "#/$defs/words"
+            },
+            "few": {
+              "$ref": "#/$defs/words"
+            },
+            "many": {
+              "$ref": "#/$defs/words"
+            },
+            "other": {
+              "$ref": "#/$defs/words"
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "description": "a short note for writers and translators; never shown"
+            },
+            "overridable": {
+              "type": "boolean",
+              "description": "shell word list only: an app's text.json may give its own words for this key"
+            },
+            "names": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "words that keep their capitals (names), for the sentence-case check"
+            },
+            "from": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}$",
+              "description": "translations only: the fingerprint of the English these words were made from (build-text.py writes it)"
+            }
+          }
+        }
+      ]
+    },
+    "labelEntry": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/label"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "text": {
+              "$ref": "#/$defs/label"
+            },
+            "zero": {
+              "$ref": "#/$defs/label"
+            },
+            "one": {
+              "$ref": "#/$defs/label"
+            },
+            "two": {
+              "$ref": "#/$defs/label"
+            },
+            "few": {
+              "$ref": "#/$defs/label"
+            },
+            "many": {
+              "$ref": "#/$defs/label"
+            },
+            "other": {
+              "$ref": "#/$defs/label"
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "description": "a short note for writers and translators; never shown"
+            },
+            "overridable": {
+              "type": "boolean",
+              "description": "shell word list only: an app's text.json may give its own words for this key"
+            },
+            "names": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "words that keep their capitals (names), for the sentence-case check"
+            },
+            "from": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}$",
+              "description": "translations only: the fingerprint of the English these words were made from (build-text.py writes it)"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

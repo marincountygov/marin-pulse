@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/marincountygov/marin-ui/blob/main/schemas/form.schema.json",
+  "title": "MarinOS form (draft)",
+  "description": "DRAFT: the fields of an app's form, in form.json. The App Shell's form renderer and the rest of this schema are finished in step 3 of marin-app-shell/plans/TEXT-SCHEMA-PLAN.md, from what Meeting Meter and QR need; until then no app uses it. Each field names text keys for its label, help line and error lines, never the words.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "forms"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "0.1.0"
+    },
+    "forms": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/form"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "textKey": {
+      "type": "string",
+      "pattern": "^(form|action|error)(\\.[a-z][a-zA-Z0-9]*)+$",
+      "description": "a key in the app's text.json"
+    },
+    "form": {
+      "type": "object",
+      "required": [
+        "id",
+        "fields"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "legend": {
+          "$ref": "#/$defs/textKey"
+        },
+        "submit": {
+          "$ref": "#/$defs/textKey"
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        }
+      }
+    },
+    "field": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "text",
+            "number",
+            "email",
+            "url",
+            "tel",
+            "date",
+            "time",
+            "select",
+            "radio",
+            "checkbox",
+            "textarea"
+          ]
+        },
+        "label": {
+          "$ref": "#/$defs/textKey"
+        },
+        "help": {
+          "$ref": "#/$defs/textKey"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "step": {
+          "type": "number"
+        },
+        "maxLength": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "autocomplete": {
+          "type": "string"
+        },
+        "choices": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "value",
+              "label"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "value": {
+                "type": "string"
+              },
+              "label": {
+                "$ref": "#/$defs/textKey"
+              }
+            }
+          }
+        },
+        "errors": {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^(required|min|max|format|tooLong)$": {
+              "$ref": "#/$defs/textKey"
+            }
+          }
+        }
+      }
+    }
+  }
+}

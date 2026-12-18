@@ -1,4 +1,4 @@
-// Marin App Shell 3.17.0: install, offline use and updates for one app (marin.yml pwa:).
+// Marin App Shell 3.19.0: install, offline use and updates for one app (marin.yml pwa:).
 // install.py writes this file as the app's sw.js. Do not edit sw.js: change pwa: in marin.yml and install the shell again.
 //
 // offline: none   no saved files; the worker only removes this app's old saved files.
@@ -16,7 +16,7 @@
 // Apps may share one web address, so every cache name starts with the repo name and a colon, and no other is touched.
 const CONFIG = {
   "repo": "marin-pulse",
-  "version": "3.17.0-170e8fbc116d",
+  "version": "3.19.0-170e8fbc116d",
   "mode": "shell",
   "dataTypes": [
     "json",
