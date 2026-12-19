@@ -88,6 +88,15 @@ class PageTests(unittest.TestCase):
     def test_pages_found(self):
         self.assertGreaterEqual(len(PAGES), 20)
 
+    def test_ids_are_used_once_per_page(self):
+        # The Wrapped list once gave every team's card the same ids (intro, intro-title), so each card's
+        # aria-labelledby named the first team's heading.
+        bad = []
+        for p in PAGES + sorted((ROOT / "wrapped").glob("*.html")):
+            ids = re.findall(r'\sid="([^"]+)"', p.read_text(encoding="utf-8"))
+            bad += [f"{p.relative_to(ROOT)}: {i}" for i in sorted({i for i in ids if ids.count(i) > 1})]
+        self.assertEqual(bad, [], f"Fix the generator (scripts/build-organization.js), then rebuild: {bad[:5]}")
+
     def test_every_page_has_the_shared_footer_and_one_feedback_link(self):
         # Generated pages below the home page once drew their own footer with one MarinOS link, so
         # About, Security and the other links were missing (for example places/fairfax.html).
