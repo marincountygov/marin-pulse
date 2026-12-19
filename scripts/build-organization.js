@@ -909,9 +909,11 @@ function wrappedIndex() {
   // Each Wrapped's first card, newest year first, then by name; the whole card links to its page.
   const list = [...wrappedFiles].sort((a, b) => b.year - a.year || a.name.localeCompare(b.name));
   const cards = list.map((w) => {
-    const first = w.slides[0];
+    // Slide ids repeat across files, so each card takes its Wrapped's id.
+    const first = { ...w.slides[0], id: w.id };
+    const counted = countedSlides(w).map((s) => (s === w.slides[0] ? first : s));
     const link = () => `<a class="wrapped-slide__open" href="${esc(w.id)}.html" aria-label="${esc(`${w.title} ${w.year}`)}"></a>`;
-    return wrappedSlide(w, first, countedSlides(w), link);
+    return wrappedSlide(w, first, counted, link);
   }).join('');
   const body = `<section class="hero"><h1>Wrapped</h1>${lede('wrapped')}${actions('wrapped', '#main')}</section><div class="wrapped-grid">${cards}</div>`;
   return shell('Wrapped', describe('wrapped'), body);
