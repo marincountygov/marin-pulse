@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "dito-2026",
+  "subject": "https://marincountygov.github.io/marin-data/id/organization/digital-innovation-and-transformation",
+  "name": "DITO",
+  "year": 2026,
+  "title": "DITO Wrapped",
+  "description": "Marin County Digital, Innovation, and Transformation",
+  "updated": "2026-12-18",
+  "source": { "text": "Provided by Digital, Innovation and Transformation", "url": null },
+  "closing": "See you in 2027.",
+  "hashtag": "#DITOwrapped",
+  "slides": [
+    { "id": "intro", "type": "intro", "theme": "primary", "icon": "landmark", "headline": "DITO Wrapped", "mark": "Wrapped", "text": "Marin County Digital, Innovation, and Transformation" },
+    { "id": "engage-marin", "type": "metric", "theme": "warm", "icon": "mail", "headline": "Marin spoke up.",
+      "metrics": [{ "display": "13,507", "label": "Engage Marin interactions" }] },
+    { "id": "websites", "type": "comparison", "theme": "earth", "icon": "scroll-text", "headline": "A web glow-up.", "layout": "lead",
+      "metrics": [{ "display": "200+", "label": "webpages modernized" }, { "display": "1", "label": "new HHS website" }],
+      "summary": { "display": "200+", "label": "webpages modernized and 1 new HHS website" } },
+    { "id": "transformation", "type": "comparison", "theme": "accent", "icon": "presentation", "headline": "Change, measured.",
+      "metrics": [{ "display": "30", "label": "Transformation Office initiatives" }, { "display": "56", "label": "KPIs collected" }],
+      "summary": { "display": "30", "label": "Transformation Office initiatives and 56 KPIs collected" } },
+    { "id": "fixitmarin", "type": "comparison", "theme": "coral", "icon": "circle-check", "headline": "Fixed it, Marin.", "layout": "lead",
+      "metrics": [{ "display": "1,764", "label": "FixItMarin service requests" }, { "display": "72%", "label": "met or exceeded expectations" }],
+      "summary": { "display": "1,764", "label": "FixItMarin service requests, 72% met or exceeded expectations" } },
+    { "id": "reports", "type": "metric", "theme": "neutral", "icon": "calendar-days", "headline": "Excellence, on paper.",
+      "metrics": [{ "display": "7", "label": "organizational excellence reports (3 complete, 4 in flight)" }] },
+    { "id": "team", "type": "metric", "theme": "primary", "icon": "heart", "headline": "And the best part…", "markAll": true,
+      "metrics": [{ "display": "1", "label": "grateful team" }] },
+    { "id": "summary", "type": "summary", "theme": "primary", "icon": "circle-check", "headline": "That's a wrap.", "mark": "wrap.",
+      "highlightSlideIds": ["engage-marin", "websites", "transformation", "fixitmarin", "reports"] }
+  ]
+}
