@@ -14,6 +14,8 @@
     { "id": "intro", "type": "intro", "theme": "primary", "icon": "landmark", "headline": "DITO Wrapped", "mark": "Wrapped", "text": "Marin County Digital, Innovation, and Transformation" },
     { "id": "engage-marin", "type": "metric", "theme": "warm", "icon": "mail", "headline": "Marin spoke up.",
       "metrics": [{ "display": "13,507", "label": "Engage Marin interactions" }] },
+    { "id": "marinos-apps", "type": "metric", "theme": "secondary", "icon": "presentation", "headline": "Apps, shipped.",
+      "metrics": [{ "display": "10+", "label": "MarinOS apps created" }] },
     { "id": "websites", "type": "comparison", "theme": "earth", "icon": "scroll-text", "headline": "A web glow-up.", "layout": "lead",
       "metrics": [{ "display": "200+", "label": "webpages modernized" }, { "display": "1", "label": "new HHS website" }],
       "summary": { "display": "200+", "label": "webpages modernized and 1 new HHS website" } },
@@ -28,6 +30,6 @@
     { "id": "team", "type": "metric", "theme": "primary", "icon": "heart", "headline": "And the best part…", "markAll": true,
       "metrics": [{ "display": "1", "label": "grateful team" }] },
     { "id": "summary", "type": "summary", "theme": "primary", "icon": "circle-check", "headline": "That's a wrap.", "mark": "wrap.",
-      "highlightSlideIds": ["engage-marin", "websites", "transformation", "fixitmarin", "reports"] }
+      "highlightSlideIds": ["engage-marin", "marinos-apps", "websites", "transformation", "fixitmarin", "reports"] }
   ]
 }
